@@ -5,6 +5,7 @@
 // habla con las funciones reales; sin Supabase todo es una demostración que
 // se anuncia como tal.
 
+import type { ConfigMetaWhatsApp } from './meta-whatsapp';
 import { toast } from '../components/ui';
 import { AVATARES } from './avatares';
 import { haySupabase, supabase } from './supabase';
@@ -107,6 +108,7 @@ export interface ResultadoConexion {
   mensaje?: string;
   /** Dirección de Meta cuando toca terminar el alta fuera de la app. */
   url?: string;
+  meta?: ConfigMetaWhatsApp;
 }
 
 export interface DatosAltaWhatsApp {
@@ -564,6 +566,14 @@ function respuestaDemo(mensaje: string): SimulacionRecepcion {
 /* Canal de WhatsApp                                                   */
 /* ------------------------------------------------------------------ */
 
+function leerConfigMeta(value: unknown): ConfigMetaWhatsApp | undefined {
+  const config = objeto(value);
+  if (typeof config.appId !== 'string' || !/^\d+$/.test(config.appId) ||
+      typeof config.configId !== 'string' || !/^\d+$/.test(config.configId) ||
+      typeof config.version !== 'string' || !/^v\d+\.0$/.test(config.version)) return;
+  return { appId: config.appId, configId: config.configId, version: config.version };
+}
+
 export async function conectar(): Promise<ResultadoConexion> {
   if (!haySupabase || !supabase) {
     lineaDemo = { telefono: '600 123 456', estado: 'pendiente', modo: 'prueba' };
@@ -608,6 +618,7 @@ export async function conectar(): Promise<ResultadoConexion> {
       estado,
       mensaje: typeof r.mensaje === 'string' ? r.mensaje : undefined,
       url: typeof r.url === 'string' && r.url ? r.url : undefined,
+      meta: leerConfigMeta(r.meta),
     };
   } catch (e) {
     return {
@@ -618,7 +629,7 @@ export async function conectar(): Promise<ResultadoConexion> {
 }
 
 /**
- * Meta vuelve a `/panel/recepcion` con el código y los identificadores.
+ * El SDK de Meta entrega el código y los identificadores al panel.
  * Se canjean una sola vez para dejar la línea guardada.
  */
 export async function completarConexion(datos: DatosAltaWhatsApp): Promise<ResultadoConexion> {

@@ -456,8 +456,56 @@ ok(
 
 /* ------------------------------------------------------------------ */
 
-console.log(`\n${total - fallos}/${total} comprobaciones del canal de WhatsApp`);
 if (fallos > 0) {
   console.error(`${fallos} fallo(s)`);
   process.exit(1);
 }
+
+// El código OAuth y la sesión llegan en cualquier orden. Las ventanas
+// ajenas a Meta no pueden completar el alta ni quedan listeners colgados.
+const { iniciarAltaMeta, origenMetaPermitido } = await import('../src/lib/meta-whatsapp.ts');
+const anteriorWindow = globalThis.window;
+const mensajesMeta = new Set();
+let respuestaMeta;
+globalThis.window = {
+  setTimeout, clearTimeout,
+  addEventListener: (tipo, fn) => { if (tipo === 'message') mensajesMeta.add(fn); },
+  removeEventListener: (tipo, fn) => { if (tipo === 'message') mensajesMeta.delete(fn); },
+  FB: { login: cb => { respuestaMeta = cb; } },
+};
+const configAlta = { appId: '123', configId: '456', version: 'v27.0' };
+const eventoAlta = (origin, event = 'FINISH', data = { waba_id: '12', phone_number_id: '34' }) => {
+  for (const fn of [...mensajesMeta]) fn({ origin, data: JSON.stringify({ type: 'WA_EMBEDDED_SIGNUP', event, data }) });
+};
+try {
+  ok(!origenMetaPermitido('https://notfacebook.com'), 'Rechaza dominios que solo terminan en facebook.com');
+  ok(!origenMetaPermitido('http://www.facebook.com'), 'Exige HTTPS para la sesión de Meta');
+  ok(origenMetaPermitido('https://www.facebook.com'), 'Acepta el origen oficial de Meta');
+  let alta = iniciarAltaMeta(configAlta);
+  respuestaMeta({ authResponse: { code: 'codigo1' } });
+  eventoAlta('https://facebook.com.ejemplo.com');
+  ok(mensajesMeta.size === 1, 'Un origen falso no resuelve ni limpia el alta');
+  eventoAlta('https://www.facebook.com');
+  let datosAlta = await alta;
+  ok(datosAlta.code === 'codigo1' && datosAlta.phoneNumberId === '34', 'Une código primero y sesión después');
+  ok(mensajesMeta.size === 0, 'Limpia el listener después del éxito');
+  alta = iniciarAltaMeta(configAlta);
+  eventoAlta('https://www.facebook.com');
+  respuestaMeta({ authResponse: { code: 'codigo2' } });
+  datosAlta = await alta;
+  ok(datosAlta.code === 'codigo2' && datosAlta.wabaId === '12', 'Une sesión primero y código después');
+  alta = iniciarAltaMeta(configAlta).catch(e => e);
+  eventoAlta('https://www.facebook.com', 'CANCEL');
+  ok((await alta) instanceof Error && mensajesMeta.size === 0, 'Cancelación de Meta rechaza y limpia el alta');
+  const abortAlta = new AbortController();
+  alta = iniciarAltaMeta(configAlta, abortAlta.signal).catch(e => e);
+  abortAlta.abort();
+  ok((await alta) instanceof Error && mensajesMeta.size === 0, 'Salir de recepción cancela el alta en curso');
+  alta = iniciarAltaMeta(configAlta).catch(e => e);
+  eventoAlta('https://www.facebook.com', 'FINISH', { waba_id: '12' });
+  ok((await alta) instanceof Error, 'No conecta una sesión sin número de teléfono');
+} finally {
+  globalThis.window = anteriorWindow;
+}
+console.log(`\n${total - fallos}/${total} comprobaciones del canal de WhatsApp`);
+if (fallos) process.exitCode = 1;
