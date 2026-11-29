@@ -303,7 +303,7 @@ const HERRAMIENTA = {
   const cancelada = await porNombre('cancelar').ejecutar({ inicio: '2026-12-01T10:00' });
   ok(cancelada.cancelada === true, 'Cancela la cita que coincide en el tiempo');
 
-  const noExiste = await porNombre('cancelar').ejecutar({ inicio: '2026-12-09T09:00:00.000Z' });
+  const noExiste = await porNombre('cancelar').ejecutar({ inicio: '2026-12-09T10:00' });
   ok(noExiste.error === 'cita_no_encontrada', 'Si la hora no coincide, no cancela nada');
 
   const movida = await porNombre('mover').ejecutar({
