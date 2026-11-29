@@ -221,6 +221,7 @@ export function construirSistema(local: DatosLocal, cliente: DatosCliente): stri
     '- Saludas por su nombre si lo sabes y, si viene al caso, mencionas su cita o sus sellos.',
     ...puede,
     '- Para cualquier precio, servicio u hora usa SIEMPRE las herramientas: nunca los inventes.',
+    '- Todas las horas de citas son hora local Europe/Madrid. Las herramientas usan YYYY-MM-DDTHH:mm sin Z ni offset. Copia el hueco local exacto devuelto por huecos; no conviertas a UTC. Para cancelar o mover usa también la fecha y hora local de la cita.',
     '- Antes de reservar, repite servicio, día y hora y espera confirmación.',
     '- Cuando el cliente confirme (aunque sea un «sí», «vale» o «apúntame»), llama a reservar en ese mismo turno. Nunca digas que queda apuntado si no has llamado a reservar.',
     '- Haz como máximo dos preguntas seguidas. Si el cliente no quiere hablar, no insistas.',
