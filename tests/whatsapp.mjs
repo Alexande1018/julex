@@ -235,13 +235,13 @@ const EXPLOTA = async () => {
   const reservar = herramientas.find((h) => h.nombre === 'reservar');
   const r = await reservar.ejecutar({
     servicio: 'Corte',
-    inicio: '2026-12-01T17:00:00Z',
+    inicio: '2026-12-01T18:00',
     confirmado: true,
   });
   ok(r.simulado === true && r.reservada === true, 'En prueba la reserva es creíble pero no escribe');
 
   const cancelar = herramientas.find((h) => h.nombre === 'cancelar');
-  const c = await cancelar.ejecutar({ inicio: '2026-12-01T17:00:00Z' });
+  const c = await cancelar.ejecutar({ inicio: '2026-12-01T18:00' });
   ok(c.simulado === true, 'En prueba tampoco intenta cancelar');
 
   const codigo = herramientas.find((h) => h.nombre === 'pedir_codigo');
@@ -271,7 +271,7 @@ const EXPLOTA = async () => {
 
   const sinNombre = await reservar.ejecutar({
     servicio: 'Corte',
-    inicio: '2026-12-01T10:00:00Z',
+    inicio: '2026-12-01T11:00',
     confirmado: true,
   });
   ok(sinNombre.error === 'falta_nombre', 'Sin ficha, sin nombre no se reserva');
@@ -282,7 +282,7 @@ const EXPLOTA = async () => {
 
   const conNombre = await reservar.ejecutar({
     servicio: 'Corte',
-    inicio: '2026-12-01T10:00:00Z',
+    inicio: '2026-12-01T11:00',
     confirmado: true,
     nombre: 'Marta Gil',
   });
@@ -358,7 +358,7 @@ const EXPLOTA = async () => {
   });
   const oferta = conOferta.find((h) => h.nombre === 'oferta');
   const r = await oferta.ejecutar({ aceptar: true });
-  ok(r.aceptada === true && r.inicio === '2026-12-01T18:00:00Z', 'Acepta el hueco ofrecido');
+  ok(r.aceptada === true && r.inicio === '2026-12-01T19:00', 'Acepta el hueco ofrecido');
   ok(llamadas[0].args.p_oferta === 'o1', 'Y lo resuelve por su identificador, no por texto del modelo');
 }
 

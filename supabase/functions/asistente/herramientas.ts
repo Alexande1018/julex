@@ -31,7 +31,7 @@ const ESQUEMA_RESERVAR: Json = {
   type: 'object',
   properties: {
     servicio: { type: 'string', maxLength: 60 },
-    inicio: { type: 'string', maxLength: 40 },
+    inicio: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$', maxLength: 16 },
     confirmado: { type: 'boolean' },
     // Solo hace falta cuando escribe alguien que aún no tiene ficha: es
     // el nombre con el que se crea. Con ficha, sobra.
@@ -44,7 +44,7 @@ const ESQUEMA_RESERVAR: Json = {
 const ESQUEMA_CANCELAR: Json = {
   type: 'object',
   properties: {
-    inicio: { type: 'string', maxLength: 40 },
+    inicio: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$', maxLength: 16 },
   },
   required: ['inicio'],
   additionalProperties: false,
@@ -53,8 +53,8 @@ const ESQUEMA_CANCELAR: Json = {
 const ESQUEMA_MOVER: Json = {
   type: 'object',
   properties: {
-    inicio_actual: { type: 'string', maxLength: 40 },
-    inicio_nuevo: { type: 'string', maxLength: 40 },
+    inicio_actual: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$', maxLength: 16 },
+    inicio_nuevo: { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$', maxLength: 16 },
   },
   required: ['inicio_actual', 'inicio_nuevo'],
   additionalProperties: false,
@@ -249,8 +249,15 @@ async function horasDelDia(
   return Array.isArray(data) ? (data as string[]) : [];
 }
 
-function mismoInstante(a: string, b: string): boolean {
-  return new Date(a).getTime() === new Date(b).getTime();
+function claveLocal(iso: string): string {
+  const hora = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(iso));
+  return diaEnMadrid(iso) + 'T' + hora;
+}
+function resolverHora(valor: string, instantes: string[]): string | undefined {
+  const coincidencias = instantes.filter(iso => claveLocal(iso) === valor);
+  return coincidencias.length === 1 ? coincidencias[0] : undefined;
 }
 
 /* ------------------------------------------------------------------ */
@@ -278,7 +285,7 @@ export function crearHerramientas(contexto: Contexto): Herramienta[] {
           if (horas.length > 0) {
             // Tope de 24 horas: más solo llena el contexto y encarece el turno.
             const recortadas = horas.slice(0, 24 - total);
-            porDia.push({ dia, horas: recortadas });
+            porDia.push({ dia, horas: recortadas.map(claveLocal) });
             total += recortadas.length;
           }
         }
@@ -299,11 +306,10 @@ export function crearHerramientas(contexto: Contexto): Herramienta[] {
         }
 
         const servicio = buscarServicio(contexto, String(argumentos.servicio));
-        const inicio = String(argumentos.inicio);
-        const dia = diaEnMadrid(inicio);
-
-        const libres = await horasDelDia(contexto, servicio, dia);
-        if (!libres.some((hora) => mismoInstante(hora, inicio))) {
+        const local = String(argumentos.inicio);
+        const libres = await horasDelDia(contexto, servicio, local.slice(0, 10));
+        const inicio = resolverHora(local, libres);
+        if (!inicio) {
           return { error: 'hueco_no_disponible', nota: 'Comprueba otra vez con la herramienta huecos.' };
         }
 
@@ -312,7 +318,7 @@ export function crearHerramientas(contexto: Contexto): Herramienta[] {
             reservada: true,
             simulado: true,
             servicio: servicio.nombre,
-            inicio,
+            inicio: local,
             nota: 'Es una prueba: no se ha apuntado nada en la agenda.',
           };
         }
@@ -349,12 +355,12 @@ export function crearHerramientas(contexto: Contexto): Herramienta[] {
             pendiente_de_confirmar: true,
             cita: data,
             servicio: servicio.nombre,
-            inicio,
+            inicio: local,
             nota: 'Dile que se la confirmas en un momento, sin dar la hora por cerrada.',
           };
         }
 
-        return { reservada: true, cita: data, servicio: servicio.nombre, inicio };
+        return { reservada: true, cita: data, servicio: servicio.nombre, inicio: local };
       },
     },
 
@@ -377,7 +383,8 @@ export function crearHerramientas(contexto: Contexto): Herramienta[] {
         if (error) return { error: error.message };
 
         const citas = (data as { citas?: { id: string; inicio: string }[] } | null)?.citas ?? [];
-        const cita = citas.find((c) => mismoInstante(c.inicio, inicio));
+        const instante = resolverHora(inicio, citas.map(c => c.inicio));
+        const cita = citas.find(c => c.inicio === instante);
         if (!cita) return { error: 'cita_no_encontrada' };
 
         const cancelacion = await escribir(contexto, 'cancelar_cita', {
@@ -415,7 +422,8 @@ export function crearHerramientas(contexto: Contexto): Herramienta[] {
           (data as {
             citas?: { id: string; inicio: string; servicio_id: string; servicio: string; minutos: number }[];
           } | null)?.citas ?? [];
-        const cita = citas.find((c) => mismoInstante(c.inicio, actual));
+        const instante = resolverHora(actual, citas.map(c => c.inicio));
+        const cita = citas.find(c => c.inicio === instante);
         if (!cita) return { error: 'cita_no_encontrada' };
 
         const servicio =
@@ -423,15 +431,16 @@ export function crearHerramientas(contexto: Contexto): Herramienta[] {
           contexto.servicios.find((s) => normalizar(s.nombre) === normalizar(cita.servicio));
         if (!servicio) return { error: 'servicio_no_encontrado' };
 
-        const libres = await horasDelDia(contexto, servicio, diaEnMadrid(nuevo));
-        if (!libres.some((hora) => mismoInstante(hora, nuevo))) {
+        const libres = await horasDelDia(contexto, servicio, nuevo.slice(0, 10));
+        const destino = resolverHora(nuevo, libres);
+        if (!destino) {
           return { error: 'hueco_no_disponible' };
         }
 
         const movimiento = await escribir(contexto, 'mover_cita', {
           p_token: contexto.token,
           p_cita: cita.id,
-          p_inicio: nuevo,
+          p_inicio: destino,
           p_pin: contexto.pin,
         });
         if (movimiento.error) return { error: movimiento.error.message };
@@ -546,7 +555,7 @@ export function crearHerramientas(contexto: Contexto): Herramienta[] {
 
         return {
           aceptada: argumentos.aceptar === true,
-          inicio: oferta.inicio,
+          inicio: claveLocal(oferta.inicio),
           servicio: oferta.servicio,
           simulado: contexto.simulado === true,
         };

@@ -272,16 +272,17 @@ const HERRAMIENTA = {
   const h = await porNombre('huecos').ejecutar({ servicio: 'corte + BARBA', desde: '2026-12-01', dias: 3 });
   ok(h.por_dia?.length === 1 && h.por_dia[0].horas.length === 1, 'Agrupa los huecos por día');
 
+  ok(h.por_dia[0].horas[0] === '2026-12-01T10:00', 'Hueco mostrado en hora local de invierno');
   const sinConfirmar = await porNombre('reservar').ejecutar({
     servicio: 'Corte + barba',
-    inicio: '2026-12-01T09:00:00.000Z',
+    inicio: '2026-12-01T10:00',
     confirmado: false,
   });
   ok(sinConfirmar.error === 'sin_confirmacion', 'Sin confirmación no se reserva');
 
   const malHueco = await porNombre('reservar').ejecutar({
     servicio: 'Corte + barba',
-    inicio: '2026-12-02T09:00:00.000Z',
+    inicio: '2026-12-02T10:00',
     confirmado: true,
   });
   ok(malHueco.error === 'hueco_no_disponible', 'Un hueco que no está en la lista no se reserva');
@@ -289,25 +290,25 @@ const HERRAMIENTA = {
   llamadas.length = 0;
   const reserva = await porNombre('reservar').ejecutar({
     servicio: 'Corte + barba',
-    inicio: '2026-12-01T09:00:00.000Z',
+    inicio: '2026-12-01T10:00',
     confirmado: true,
   });
   const cita = llamadas.find((l) => l.funcion === 'solicitar_cita');
   ok(
-    reserva.reservada === true && cita?.argumentos.p_origen === 'asistente' && cita.argumentos.p_token === 'tok',
+    reserva.reservada === true && cita?.argumentos.p_origen === 'asistente' && cita.argumentos.p_token === 'tok' && cita.argumentos.p_inicio === '2026-12-01T09:00:00.000Z',
     'Reserva con origen asistente y el token del cliente',
     JSON.stringify(cita?.argumentos ?? {}),
   );
 
-  const cancelada = await porNombre('cancelar').ejecutar({ inicio: '2026-12-01T09:00:00.000Z' });
+  const cancelada = await porNombre('cancelar').ejecutar({ inicio: '2026-12-01T10:00' });
   ok(cancelada.cancelada === true, 'Cancela la cita que coincide en el tiempo');
 
-  const noExiste = await porNombre('cancelar').ejecutar({ inicio: '2026-12-09T09:00:00.000Z' });
+  const noExiste = await porNombre('cancelar').ejecutar({ inicio: '2026-12-09T10:00' });
   ok(noExiste.error === 'cita_no_encontrada', 'Si la hora no coincide, no cancela nada');
 
   const movida = await porNombre('mover').ejecutar({
-    inicio_actual: '2026-12-01T09:00:00.000Z',
-    inicio_nuevo: '2026-12-01T09:00:00.000Z',
+    inicio_actual: '2026-12-01T10:00',
+    inicio_nuevo: '2026-12-01T10:00',
   });
   ok(movida.movida === true, 'Mueve a un hueco libre');
 
@@ -342,4 +343,18 @@ const HERRAMIENTA = {
   const coste = calcularCoste({ entrada: 1000, salida: 500 }, 0.3, 1.2);
   ok(coste === 0.0009, 'El coste del turno sale de los tokens', String(coste));
 }
+{
+  const { crearHerramientas } = await import('../supabase/functions/asistente/herramientas.ts');
+  for (const [dia, utc] of [['2026-12-01','08'], ['2027-07-01','07']]) {
+    const iso = dia + 'T' + utc + ':00:00Z';
+    let guardado;
+    const herramientas = crearHerramientas({ token:'tok', pin:null, slug:'local', funciones:{}, servicios:[{id:'s',nombre:'Corte',minutos:30}], rpc:async (f,a) => {
+      if(f==='huecos_asistente') return {data:[iso],error:null};
+      guardado=a.p_inicio; return {data:'cita',error:null};
+    }});
+    const reserva = await herramientas.find(h=>h.nombre==='reservar').ejecutar({servicio:'Corte',inicio:dia+'T09:00',confirmado:true});
+    ok(reserva.reservada && guardado===iso && reserva.inicio===dia+'T09:00','Reserva 09:00 Madrid '+dia);
+  }
+}
 console.log(`\n${total - fallos}/${total} comprobaciones correctas`);
+if (fallos) process.exitCode = 1;
