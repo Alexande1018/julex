@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, Nfc as NfcIcon, Search } from 'lucide-react';
-import { useDb } from '../lib/store';
+import { store, useDb } from '../lib/store';
+import { cargarTodo } from '../lib/repo';
 import { haySupabase, supabase } from '../lib/supabase';
 import { anadirACola, asignarLlavero, registrarToque } from '../lib/actions';
 import {
@@ -33,6 +34,8 @@ export default function Nfc() {
   const [q, setQ] = useState('');
   const registrado = useRef(false);
   const [resolviendo, setResolviendo] = useState(haySupabase);
+  const [errorLectura, setErrorLectura] = useState(false);
+  const [intento, setIntento] = useState(0);
 
   const llavero = token ? llaveroPorToken(db, token) : undefined;
   const barberia = llavero ? db.barberias.find((b) => b.id === llavero.barberiaId) : undefined;
@@ -50,6 +53,8 @@ export default function Nfc() {
       return;
     }
     let vivo = true;
+    setErrorLectura(false);
+    setResolviendo(true);
 
     const buscar = async () => {
       let tarjeta: string | null = null;
@@ -59,7 +64,18 @@ export default function Nfc() {
         const c = l?.clienteId ? clienteDe(db, l.clienteId) : undefined;
         tarjeta = l?.estado === 'activo' && c ? c.tokenPublico : null;
       } else {
-        const { data } = await supabase!.rpc('llavero_tarjeta', { p_token: token });
+        // Una carga fallida del local no equivale a una sesión anónima.
+        const { data: auth, error: errorSesion } = await supabase!.auth.getSession();
+        if (errorSesion) throw errorSesion;
+        if (auth.session) {
+          const local = await cargarTodo();
+          if (!vivo) return;
+          if (!local?.sesion) throw new Error('No se pudo recuperar el local');
+          store.hidratar(local);
+          return;
+        }
+        const { data, error } = await supabase!.rpc('llavero_tarjeta', { p_token: token });
+        if (error) throw error;
         tarjeta = typeof data === 'string' && data.length > 0 ? data : null;
       }
 
@@ -72,16 +88,19 @@ export default function Nfc() {
     };
 
     void buscar().catch(() => {
-      if (vivo) setResolviendo(false);
+      if (vivo) {
+        setErrorLectura(true);
+        setResolviendo(false);
+      }
     });
 
     return () => {
       vivo = false;
     };
-  }, [db, token, navegar]);
+  }, [db, token, navegar, intento]);
 
   useEffect(() => {
-    if (!llavero || !cliente || !db.sesion || registrado.current) return;
+    if (!llavero || !cliente || !db.sesion || llavero.barberiaId !== db.sesion.barberiaId || cliente.barberiaId !== db.sesion.barberiaId || llavero.estado !== 'activo' || registrado.current) return;
     registrado.current = true;
     // El toque es el dato: queda registrado para automatizaciones futuras.
     registrarToque(llavero.id, cliente.id);
@@ -95,6 +114,16 @@ export default function Nfc() {
         <span className="eyebrow">JULEX</span>
         <p className="font-serif text-[19px] text-ink">Abriendo tu tarjeta…</p>
       </div>
+    );
+  }
+
+  if (errorLectura && !db.sesion) {
+    return (
+      <Neutro
+        titulo="No se pudo comprobar la sesión"
+        texto="Comprueba la conexión y vuelve a intentarlo."
+        pie={<Btn onClick={() => setIntento((n) => n + 1)}>Reintentar</Btn>}
+      />
     );
   }
 
@@ -146,7 +175,7 @@ export default function Nfc() {
 
   /* ------------------------- Con sesión: llavero desconocido ------------------------- */
 
-  if (!llavero) {
+  if (!llavero || llavero.barberiaId !== db.sesion.barberiaId || (cliente && cliente.barberiaId !== db.sesion.barberiaId)) {
     return (
       <Neutro
         titulo="Llavero no reconocido"
