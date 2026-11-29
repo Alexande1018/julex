@@ -170,7 +170,8 @@ Deno.serve(async (req) => {
     destino.searchParams.set('extras', JSON.stringify({ setup: {} }));
     if (VUELTA) destino.searchParams.set('redirect_uri', VUELTA);
 
-    return json({ estado: 'pendiente', url: destino.toString() });
+    return json({ estado: 'pendiente', url: destino.toString(),
+      meta: { appId: APP_ID, configId: CONFIG_ID, version: 'v27.0' } });
   }
 
   /* ---------- 3. Guardar lo que devuelve Meta ---------- */

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowUp,
@@ -11,6 +11,7 @@ import {
   X,
   RotateCcw,
 } from 'lucide-react';
+import { iniciarAltaMeta, prepararSdkMeta, type ConfigMetaWhatsApp } from '../lib/meta-whatsapp';
 import { useDb } from '../lib/store';
 import { barberiaActiva } from '../lib/derive';
 import { fmtEuros, haceCuanto } from '../lib/format';
@@ -62,9 +63,8 @@ interface Burbuja {
 export default function Recepcion() {
   const db = useDb();
   const barberia = barberiaActiva(db);
-  const navegar = useNavigate();
-  const [params] = useSearchParams();
-  const consultaAlta = params.toString();
+  const [metaAlta, setMetaAlta] = useState<ConfigMetaWhatsApp | null>(null);
+  const [preparandoMeta, setPreparandoMeta] = useState(haySupabase);
 
   const [config, setConfig] = useState<ConfigRecepcion | null>(null);
   const [panel, setPanel] = useState<PanelRecepcion | null>(null);
@@ -87,7 +87,7 @@ export default function Recepcion() {
   const [enviandoPrueba, setEnviandoPrueba] = useState(false);
   const [resolviendo, setResolviendo] = useState<string | null>(null);
   const finChat = useRef<HTMLDivElement>(null);
-  const altaHecha = useRef(false);
+  const altaAbort = useRef<AbortController | null>(null);
 
   useEffect(() => {
     let vivo = true;
@@ -118,48 +118,23 @@ export default function Recepcion() {
     };
   }, [barberia.id]);
 
-  // Meta vuelve a esta misma ruta con un código de un solo uso. Se canjea
-  // una vez y se limpia la dirección para que recargar no lo repita.
   useEffect(() => {
-    const code = params.get('code');
-    if (!code || altaHecha.current) return;
-    altaHecha.current = true;
-
-    const waba = params.get('waba_id') ?? '';
-    const phone = params.get('phone_number_id') ?? '';
-    setConectando(true);
-    setAvisoConexion(null);
-
-    if (!waba || !phone) {
-      setAvisoConexion('Meta ha vuelto sin el número. Vuelve a intentar la conexión.');
-      setConectando(false);
-      navegar('/panel/recepcion', { replace: true });
-      return;
-    }
-
-    void completarConexion({ code, wabaId: waba, phoneNumberId: phone })
-      .then(async (r) => {
-        if (r.estado === 'error') {
-          setAvisoConexion(r.mensaje ?? 'No se pudo terminar la conexión.');
-          return;
-        }
-        try {
-          setPanel(await cargarPanel(barberia.id));
-        } catch {
-          // El aviso de conexión ya cuenta lo importante.
-        }
-        toast(r.estado === 'conectado' ? 'WhatsApp conectado' : 'Número en modo prueba', 'ok');
-      })
-      .catch((e) => {
-        setAvisoConexion(
-          e instanceof Error ? e.message : 'No se pudo terminar la conexión.',
-        );
-      })
-      .finally(() => {
-        setConectando(false);
-        navegar('/panel/recepcion', { replace: true });
-      });
-  }, [consultaAlta, barberia.id, navegar, params]);
+    let vivo = true;
+    setMetaAlta(null);
+    setPreparandoMeta(haySupabase);
+    if (!haySupabase) return;
+    void conectar().then(async resultado => {
+      if (!resultado.meta) {
+        if (vivo && resultado.mensaje) setAvisoConexion(resultado.mensaje);
+        return;
+      }
+      await prepararSdkMeta(resultado.meta);
+      if (vivo) setMetaAlta(resultado.meta);
+    }).catch(error => {
+      if (vivo) setAvisoConexion(error instanceof Error ? error.message : 'No se pudo preparar Meta.');
+    }).finally(() => { if (vivo) setPreparandoMeta(false); });
+    return () => { vivo = false; altaAbort.current?.abort(); };
+  }, [barberia.id]);
 
   useEffect(() => {
     finChat.current?.scrollIntoView({ block: 'nearest' });
@@ -206,16 +181,20 @@ export default function Recepcion() {
     setConectando(true);
     setAvisoConexion(null);
     try {
-      const resultado = await conectar();
+      let resultado;
+      if (haySupabase) {
+        if (!metaAlta) {
+          setAvisoConexion('Meta todavía no está preparada para conectar este local. Revisa los requisitos y recarga la página.');
+          return;
+        }
+        altaAbort.current = new AbortController();
+        const datos = await iniciarAltaMeta(metaAlta, altaAbort.current.signal);
+        resultado = await completarConexion(datos);
+      } else {
+        resultado = await conectar();
+      }
       if (resultado.estado === 'error') {
         setAvisoConexion(resultado.mensaje ?? 'No se pudo conectar. Inténtalo otra vez.');
-        return;
-      }
-
-      // El alta de Meta se termina fuera de la app. Al volver, el panel
-      // vuelve a leer la línea y enseña el número.
-      if (resultado.url) {
-        window.location.assign(resultado.url);
         return;
       }
 
@@ -227,6 +206,8 @@ export default function Recepcion() {
           setAvisoConexion(resultado.mensaje);
         }
       }
+    } catch (error) {
+      setAvisoConexion(error instanceof Error ? error.message : 'No se pudo conectar WhatsApp.');
     } finally {
       setConectando(false);
     }
@@ -550,7 +531,7 @@ export default function Recepcion() {
                 t="lg"
                 className="w-full"
                 onClick={() => void conectarCanal()}
-                disabled={conectando || (requisitos ? !requisitos.puede : false)}
+                disabled={conectando || preparandoMeta || (requisitos ? !requisitos.puede : false)}
               >
                 {conectando ? (
                   <Loader2 size={16} className="animate-spin" />
