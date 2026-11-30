@@ -17,7 +17,7 @@ export function AvisoLegal() {
     >
       <Seccion titulo="Identificación del titular">
         <p>
-          El titular de este sitio web y prestador del servicio JULEX es <strong>Alexander Acero</strong>,
+          El titular de este sitio web y prestador del servicio JULEX es <strong>ACERO OLMOS CARLOS ALEXANDER</strong>,
           con NIF <strong>18508170R</strong> y domicilio en <strong>Alicante</strong>, España. Puedes
           contactar para consultas, soporte, privacidad y reclamaciones en{' '}
           <a href={`mailto:${CONTACTO}`} className="underline decoration-line underline-offset-2">
@@ -124,7 +124,7 @@ export function Privacidad() {
     >
       <Seccion titulo="Responsable y contacto">
         <p>
-          El responsable es <strong>Alexander Acero</strong>, NIF 18508170R, domicilio en Alicante,
+          El responsable es <strong>ACERO OLMOS CARLOS ALEXANDER</strong>, NIF 18508170R, domicilio en Alicante,
           España. Para derechos de protección de datos:{' '}
           <a href={`mailto:${CONTACTO}`} className="underline decoration-line underline-offset-2">
             {CONTACTO}
