@@ -7,12 +7,12 @@ import { arrancarSesion, haySupabase, vigilarSesion } from './lib/acceso';
 // Lo que se abre al tocar el llavero (y la portada) va en el paquete principal;
 // el resto se descarga solo cuando se visita.
 import Landing from './routes/Landing';
-import Funciones from './routes/Funciones';
 import BarberoLogin from './routes/BarberoLogin';
 import Tarjeta from './routes/Tarjeta';
 import Cita from './routes/Cita';
 import Nfc from './routes/Nfc';
 
+const Funciones = lazy(() => import('./routes/Funciones'));
 const Cola = lazy(() => import('./routes/Cola'));
 const Ficha = lazy(() => import('./routes/Ficha'));
 const Alta = lazy(() => import('./routes/Alta'));
