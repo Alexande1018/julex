@@ -130,6 +130,58 @@ export default function Landing() {
           </figure>
         </section>
 
+        {/* DOS FORMAS DE ACOMPAÑAR EL NEGOCIO */}
+        <section className="mt-14 border-y border-line py-10 lg:mt-16 lg:py-12">
+          <div className="grid gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14">
+            <div>
+              <h2 className="display max-w-[17ch] text-[30px] leading-[1.05] text-ink sm:text-[36px]">
+                JULEX te acompaña a ti y también a tus clientes.
+              </h2>
+              <p className="mt-4 max-w-[45ch] text-[13px] leading-relaxed text-ink-soft">
+                El compañero te ayuda a cuidar el día. El agente del local responde a quienes te
+                escriben cuando estás atendiendo.
+              </p>
+            </div>
+
+            <div className="grid gap-8 sm:grid-cols-2 sm:gap-0">
+              <article className="border-t border-line pt-4 sm:pr-7">
+                <h3 className="font-serif text-[22px] leading-tight text-ink">Compañero JULEX</h3>
+                <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
+                  Mira citas y actividad, detecta a quién le toca volver y te prepara el mensaje. Tú
+                  decides si lo envías.
+                </p>
+                <blockquote className="mt-4 border-l-2 border-olive pl-3">
+                  <p className="font-serif text-[16px] italic leading-snug text-ink">
+                    «Pablo, se ha liberado el hueco de las 16:30. A Laura podría venirle bien.»
+                  </p>
+                  <p className="mt-2 text-[10px] uppercase tracking-[0.08em] text-faint">
+                    Sugerencia preparada para ti
+                  </p>
+                </blockquote>
+              </article>
+
+              <article className="border-t border-line pt-4 sm:border-l sm:pl-7">
+                <h3 className="font-serif text-[22px] leading-tight text-ink">Agente de tu local</h3>
+                <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
+                  Contesta por WhatsApp en nombre del negocio y puede consultar la agenda para
+                  gestionar una cita.
+                </p>
+                <div className="mt-4 space-y-2" aria-label="Ejemplo de conversación con el agente">
+                  <p className="w-fit rounded-[2px] bg-paper px-3 py-2 text-[11.5px] leading-snug text-ink-soft">
+                    ¿Tienes un hueco mañana por la tarde?
+                  </p>
+                  <p className="ml-auto w-fit max-w-[95%] rounded-[2px] bg-olive/10 px-3 py-2 text-[11.5px] leading-snug text-ink">
+                    Sí, puedo ofrecerte las 17:30. ¿Te viene bien?
+                  </p>
+                </div>
+                <p className="mt-3 text-[10px] leading-relaxed text-faint">
+                  El local lo activa al conectar WhatsApp. Ejemplo de conversación.
+                </p>
+              </article>
+            </div>
+          </div>
+        </section>
+
         {/* ENTRAR — un solo desplegable para las tres puertas */}
         <details className="group mt-10 border-t border-line">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 border-b border-line px-1 py-5 [&::-webkit-details-marker]:hidden">
