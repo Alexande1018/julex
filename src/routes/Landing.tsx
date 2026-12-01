@@ -4,10 +4,18 @@ import { useDb } from '../lib/store';
 import { haySupabase } from '../lib/supabase';
 import { Pill, Wordmark, btnClases } from '../components/ui';
 import { Foto, PieFoto } from '../components/Foto';
+import { CUOTA_MENSUAL, LLAVEROS_INCLUIDOS } from '../lib/precios';
 
 const ENTRADAS = [
   { titulo: 'Soy negocio', to: '/barbero/login' },
   { titulo: 'Admin', to: '/admin' },
+];
+
+const CIFRAS = [
+  { dato: String(LLAVEROS_INCLUIDOS), texto: 'llaveros incluidos, grabados y listos' },
+  { dato: `${CUOTA_MENSUAL} €`, texto: 'al mes, sin alta ni permanencia' },
+  { dato: '60 días', texto: 'sin venir y lo ves en el panel' },
+  { dato: '0', texto: 'apps que instalar tus clientes' },
 ];
 
 const OFICIOS = [
@@ -207,6 +215,20 @@ export default function Landing() {
                 <span className="num display text-[32px] text-ivory/25">{p.n}</span>
                 <h3 className="mt-3 font-serif text-[20px] leading-[1.15] text-ivory">{p.titulo}</h3>
                 <p className="mt-2.5 text-[12.5px] leading-relaxed text-ivory/55">{p.texto}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* CIFRAS */}
+        <section className="mt-10 border-y border-line py-6 lg:mt-12">
+          <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
+            {CIFRAS.map((c) => (
+              <div key={c.texto}>
+                <p className="num font-serif text-[30px] leading-none text-ink">{c.dato}</p>
+                <p className="mt-1.5 max-w-[24ch] text-[11px] leading-relaxed text-muted">
+                  {c.texto}
+                </p>
               </div>
             ))}
           </div>
