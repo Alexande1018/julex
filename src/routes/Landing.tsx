@@ -163,7 +163,7 @@ export default function Landing() {
               <article className="border-t border-line pt-4 sm:border-l sm:pl-7">
                 <h3 className="font-serif text-[22px] leading-tight text-ink">Agente de tu local</h3>
                 <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
-                  Contesta por WhatsApp en nombre del negocio y puede consultar la agenda para
+                  Contesta en nombre del negocio y puede consultar la agenda para
                   gestionar una cita.
                 </p>
                 <div className="mt-4 space-y-2" aria-label="Ejemplo de conversación con el agente">
