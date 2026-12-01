@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, ListOrdered, Settings, Users, BarChart3 } from 'lucide-react';
+import { Calendar, ListOrdered, Settings, Users, BarChart3, Store } from 'lucide-react';
 import type { Barberia } from '../lib/types';
 import { cn, Wordmark } from './ui';
 import { Logotipo } from './Logotipo';
@@ -36,7 +36,12 @@ export function Shell({
     { to: '/barbero/agenda', label: 'Agenda', Icon: Calendar },
     { to: '/barbero/clientes', label: 'Clientes', Icon: Users },
     { to: '/barbero/panel', label: 'Panel', Icon: BarChart3 },
-    ...(esDueno ? [{ to: '/barbero/ajustes', label: 'Ajustes', Icon: Settings }] : []),
+    ...(esDueno
+      ? [
+          { to: '/barbero/escaparate', label: 'Escaparate', Icon: Store },
+          { to: '/barbero/ajustes', label: 'Ajustes', Icon: Settings },
+        ]
+      : []),
   ];
 
   useEffect(() => {
@@ -134,7 +139,12 @@ export function Shell({
 
       {/* Navegación inferior: se usa con el pulgar, mientras se trabaja */}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-ivory/95 backdrop-blur lg:hidden">
-        <div className="mx-auto grid max-w-2xl grid-cols-6 pb-[env(safe-area-inset-bottom)]">
+        <div
+          className={cn(
+            'mx-auto grid max-w-2xl pb-[env(safe-area-inset-bottom)]',
+            esDueno ? 'grid-cols-7' : 'grid-cols-6',
+          )}
+        >
           {NAV.map(({ to, label, Icon }) => {
             const on = activo === to;
             return (
