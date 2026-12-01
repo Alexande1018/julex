@@ -155,7 +155,7 @@ export default function Landing() {
         {/* OFICIOS */}
         <section className="mt-12 lg:mt-16">
           <h2 className="max-w-[32ch] font-serif text-[24px] leading-tight text-ink sm:text-[27px]">
-            Once oficios, la misma herramienta.
+            Una herramienta para tu oficio.
           </h2>
 
           <ul className="mt-6 grid gap-x-8 sm:grid-cols-2">

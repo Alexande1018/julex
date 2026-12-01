@@ -172,7 +172,7 @@ const GRUPOS = [
       },
       {
         Icon: Users,
-        titulo: 'Once oficios',
+        titulo: 'Se adapta a tu oficio',
         texto:
           'De la barbería al taller mecánico: el oficio cambia el vocabulario y los servicios de partida.',
       },
@@ -384,7 +384,7 @@ export default function Funciones() {
         {/* Oficios */}
         <section className="mt-14 rounded-[4px] border border-line bg-paper px-6 py-7">
           <h2 className="font-serif text-[24px] leading-tight text-ink sm:text-[26px]">
-            Once oficios, la misma herramienta.
+            Una herramienta para tu oficio.
           </h2>
           <p className="mt-2 max-w-[58ch] text-[13px] leading-relaxed text-muted">
             Eliges el oficio al crear el local y cambian las palabras y los servicios de partida. Lo
