@@ -208,13 +208,13 @@ async function main() {
   ok(r.cortesTotales === 1, 'atender_cola() cuenta el corte', JSON.stringify(r));
 
   const resena = await db.query(
-    `select estado, programada_para > now() + interval '1 hour 50 minutes' as a_dos_horas
+    `select estado, programada_para between now() + interval '55 minutes' and now() + interval '1 hour 5 minutes' as a_una_hora
        from resenas where cliente_id = $1 order by creada_en desc limit 1`,
     [clienteId],
   );
   ok(
-    resena.rows[0]?.estado === 'pendiente' && resena.rows[0]?.a_dos_horas === true,
-    'Cerrar el servicio programa la reseña para dos horas después',
+    resena.rows[0]?.estado === 'pendiente' && resena.rows[0]?.a_una_hora === true,
+    'Cerrar el servicio programa la reseña para una hora después',
     JSON.stringify(resena.rows[0] ?? {}),
   );
 

@@ -195,17 +195,23 @@ export function resumenCompanero(
   // 1. Reseñas de las visitas de las últimas 24 horas.
   if (barberia?.googleResenaUrl) {
     const recientes = db.visitas
-      .filter((v) => v.barberiaId === barberiaId && diasEntre(v.fecha, ahora) <= 1)
+      .filter((v) => {
+        if (v.barberiaId !== barberiaId) return false;
+        const horas = (ahora.getTime() - new Date(v.fecha).getTime()) / 3_600_000;
+        // Ni antes de una hora (aún está saliendo) ni después de 48.
+        return horas >= 1 && horas <= 48;
+      })
       .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime());
     for (const v of recientes) {
       const c = clienteDe(db, v.clienteId);
       if (!c || !c.consentimientos.avisos) continue;
       if (mensajeReciente(avisos, c.id, 'resena', 90, ahora)) continue;
+      const horas = Math.floor((ahora.getTime() - new Date(v.fecha).getTime()) / 3_600_000);
       sugerencias.push({
         id: `resena-${v.id}`,
         tipo: 'resena',
-        titulo: `${primerNombre(c.nombre)} acaba de terminar su cita.`,
-        texto: `Ha sido ${nombreServicio(db, v.servicioId)}. Buen momento para pedirle una reseña.`,
+        titulo: `${primerNombre(c.nombre)} terminó su cita ${horas < 2 ? 'hace una hora' : `hace ${horas} horas`}.`,
+        texto: `Ha sido ${nombreServicio(db, v.servicioId)}. Es el momento de pedirle la reseña.`,
         mensaje: `Hola, ${primerNombre(c.nombre)}. Gracias por tu visita a ${local}. Si te ha gustado, ¿nos dejas una reseña? Nos ayuda mucho: ${barberia.googleResenaUrl}`,
         tipoMensaje: 'resena',
         cliente: c,

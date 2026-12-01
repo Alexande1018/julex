@@ -35,6 +35,7 @@ export default function AltaNegocio() {
     ciudad: '',
     provincia: 'Madrid',
     telefono: '',
+    resena: '',
     extras: 0,
   });
   const [acepta, setAcepta] = useState(false);
@@ -97,7 +98,7 @@ export default function AltaNegocio() {
         return;
       }
 
-      const alta = data as { email: string };
+      const alta = data as { email: string; barberia_id: string };
       const { error: entra } = await supabase.auth.signInWithPassword({
         email: alta.email,
         password: form.password,
@@ -106,6 +107,14 @@ export default function AltaNegocio() {
         toast('Cuenta creada. Entra y activa el pago en Ajustes.', 'ok');
         window.location.href = '/barbero/ajustes';
         return;
+      }
+
+      // El enlace de reseñas viaja con el alta: el compañero ya puede pedirlas.
+      if (form.resena.trim()) {
+        await supabase
+          .from('barberias')
+          .update({ google_resena_url: form.resena.trim() })
+          .eq('id', alta.barberia_id);
       }
 
       const pago = await supabase.functions.invoke('stripe-checkout', {
@@ -272,6 +281,19 @@ export default function AltaNegocio() {
               onChange={(e) => set('domicilio', e.target.value)}
               className={inputClases}
               placeholder="Madrid"
+            />
+          </Field>
+
+          <Field
+            label="Enlace de reseñas de Google"
+            hint="opcional; con él tu compañero pedirá reseñas"
+          >
+            <input
+              value={form.resena}
+              onChange={(e) => set('resena', e.target.value)}
+              className={inputClases}
+              inputMode="url"
+              placeholder="https://g.page/r/…/review"
             />
           </Field>
 

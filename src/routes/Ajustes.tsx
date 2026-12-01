@@ -354,8 +354,8 @@ export default function Ajustes() {
             />
           </Field>
           <p className="-mt-1 text-[10.5px] leading-relaxed text-faint">
-            Dos horas después de cerrar un servicio, el cliente entra en «Reseñas pendientes» del panel y
-            le mandas este enlace por WhatsApp o SMS.
+            Una hora después de cerrar un servicio, el cliente aparece en «Reseñas pendientes» y en tu
+            compañero, listo para mandarle este enlace por WhatsApp o SMS.
           </p>
 
           <div>

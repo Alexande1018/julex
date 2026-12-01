@@ -45,6 +45,7 @@ export default function Panel() {
   const [resenas, setResenas] = useState<
     {
       id: string;
+      cliente_id: string;
       programada_para: string;
       clientes: { nombre: string; telefono: string | null } | null;
     }[]
@@ -77,7 +78,7 @@ export default function Panel() {
     if (!haySupabase || !supabase) return;
     void supabase
       .from('resenas')
-      .select('id, programada_para, clientes(nombre, telefono)')
+      .select('id, cliente_id, programada_para, clientes(nombre, telefono)')
       .eq('estado', 'pendiente')
       .lte('programada_para', new Date().toISOString())
       .order('programada_para')
@@ -131,6 +132,14 @@ export default function Panel() {
         .eq('id', r.id);
       setResenas((x) => x.filter((y) => y.id !== r.id));
     }
+    // Se registra también como mensaje del compañero para medir el resultado.
+    void registrarMensaje({
+      clienteId: r.cliente_id,
+      tipo: 'resena',
+      canal,
+      texto,
+      motivo: 'resena',
+    });
   };
 
   const descartarResena = async (id: string) => {
@@ -539,6 +548,19 @@ export default function Panel() {
                   motivo: sugerencia.tipo,
                   inicio: sugerencia.inicio ?? null,
                 });
+                if (supabase && sugerencia.tipo === 'resena') {
+                  void supabase
+                    .from('resenas')
+                    .update({
+                      estado: 'enviada',
+                      enviada_en: new Date().toISOString(),
+                      canal: 'whatsapp',
+                    })
+                    .eq('barberia_id', barberia.id)
+                    .eq('cliente_id', sugerencia.cliente.id)
+                    .eq('estado', 'pendiente');
+                  setResenas((x) => x.filter((r) => r.cliente_id !== sugerencia.cliente.id));
+                }
                 setSugerencia(null);
                 toast('Abierto WhatsApp. Queda registrado para medir el resultado.', 'ok');
               }}
