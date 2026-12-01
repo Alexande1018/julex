@@ -107,6 +107,7 @@ export default function MiEscaparate() {
   const [activo, setActivo] = useState(false);
   const [precioListo, setPrecioListo] = useState(false);
   const [suscripcion, setSuscripcion] = useState<string | null>(null);
+  const [cortesia, setCortesia] = useState(false);
   const [mensajeComplemento, setMensajeComplemento] = useState('');
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -146,6 +147,7 @@ export default function MiEscaparate() {
         setPromos(DEMO_PROMOS);
         setStats(DEMO_STATS);
         setActivo(true);
+        setCortesia(true);
         setPrecioListo(false);
         setCargando(false);
         return;
@@ -229,6 +231,7 @@ export default function MiEscaparate() {
         if (vivo && est) {
           setPrecioListo(Boolean(est.precio_listo));
           setSuscripcion(est.suscripcion ?? null);
+          setCortesia(Boolean(est.cortesia));
           setMensajeComplemento(String(est.mensaje ?? ''));
           if (typeof est.pagada === 'boolean') setActivo(est.pagada);
         }
@@ -535,11 +538,15 @@ export default function MiEscaparate() {
         </header>
 
         <div className="mt-5 flex flex-wrap items-center gap-2">
-          <Pill tono={activo ? 'ok' : 'neutral'}>{activo ? 'Complemento activo' : 'Complemento no activo'}</Pill>
+          <Pill tono={activo ? 'ok' : 'neutral'}>
+            {cortesia ? 'Acceso de prueba' : activo ? 'Complemento activo' : 'Complemento no activo'}
+          </Pill>
           <Pill tono={config.publicado && activo ? 'ok' : 'warn'}>
             {config.publicado && activo ? 'Publicado' : 'No publicado'}
           </Pill>
-          <span className="text-[11px] text-faint">5 €/mes + IVA, dentro de tu suscripción.</span>
+          <span className="text-[11px] text-faint">
+            {cortesia ? 'Acceso de prueba · sin cobro.' : '5 €/mes + IVA, dentro de tu suscripción.'}
+          </span>
         </div>
 
         {!activo && (
@@ -573,7 +580,17 @@ export default function MiEscaparate() {
           </section>
         )}
 
-        {activo && (
+        {activo && cortesia && (
+          <div className="mt-4 border border-sage/40 bg-sage/5 px-3.5 py-3">
+            <p className="text-[11.5px] leading-relaxed text-ink-soft">
+              Acceso de prueba: este local puede usar Escaparate sin cobro. No hay ninguna
+              suscripción de Stripe asociada; puedes publicar y configurar todo, pero no se cobra el
+              complemento.
+            </p>
+          </div>
+        )}
+
+        {activo && !cortesia && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border border-line bg-paper px-3.5 py-3">
             <p className="text-[11.5px] text-ink-soft">
               {suscripcion ? `Suscripción ${suscripcion.slice(0, 18)}…` : 'Complemento activo en tu suscripción'}

@@ -82,16 +82,20 @@ Deno.serve(async (req) => {
   const precio = await precioEscaparate();
 
   if (accion === 'estado') {
+    const cortesia = Boolean(local?.escaparate_activo) && !sus?.stripe_subscription_id;
     return json({
       estado: 'ok',
       pagada: Boolean(local?.escaparate_activo),
+      cortesia,
       suscripcion: sus?.stripe_subscription_id ?? null,
       precio_listo: Boolean(precio),
-      mensaje: !precio
-        ? 'El complemento aún no está dado de alta en Stripe.'
-        : !sus?.stripe_subscription_id
-          ? 'Este local no tiene suscripción de Stripe: cobra por transferencia. Para cobrar el complemento hace falta una tarjeta.'
-          : 'Listo para activar.',
+      mensaje: cortesia
+        ? 'Acceso de prueba activo: este local puede usar Escaparate sin cobro.'
+        : !precio
+          ? 'El complemento aún no está dado de alta en Stripe.'
+          : !sus?.stripe_subscription_id
+            ? 'Este local no tiene suscripción de Stripe: cobra por transferencia. Para cobrar el complemento hace falta una tarjeta.'
+            : 'Listo para activar.',
     });
   }
 
