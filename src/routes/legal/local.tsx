@@ -178,9 +178,9 @@ export function LocalPrivacidad() {
 
       <Seccion titulo="Quién más los ve">
         <p>
-          El personal autorizado de {local.nombre}. Como proveedor tecnológico, JULEX (Alexander
-          Acero) trata los datos como encargado, con Supabase para la base de datos y Cloudflare para
-          el alojamiento. No se venden ni se ceden para publicidad.
+          El personal autorizado de {local.nombre}. Como proveedor tecnológico, JULEX trata los
+          datos como encargado, con Supabase para la base de datos y Cloudflare para el alojamiento.
+          No se venden ni se ceden para publicidad.
         </p>
       </Seccion>
 

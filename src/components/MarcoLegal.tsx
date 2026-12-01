@@ -51,7 +51,7 @@ export function MarcoLegal({
 
         <footer className="pb-4 text-[10.5px] leading-relaxed text-faint">
           <p>
-            JULEX · ACERO OLMOS CARLOS ALEXANDER · NIF 18508170R · Alicante, España ·{' '}
+            JULEX · Alicante, España ·{' '}
             <a href="mailto:gestionjulex@gmail.com" className="underline decoration-line underline-offset-2">
               gestionjulex@gmail.com
             </a>

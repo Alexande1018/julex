@@ -263,8 +263,7 @@ export default function Landing() {
           </span>
 
           <p className="mt-3 text-[11px] leading-relaxed text-muted">
-            JULEX es una actividad de <strong>ACERO OLMOS CARLOS ALEXANDER</strong>, persona física · Alicante,
-            España ·{' '}
+            JULEX · Alicante, España ·{' '}
             <Link to="/aviso-legal" className="underline decoration-line underline-offset-2">
               Aviso legal
             </Link>

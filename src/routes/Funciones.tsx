@@ -477,7 +477,7 @@ export default function Funciones() {
         </section>
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 text-[10.5px] text-faint">
-          <span>JULEX · Alexander Acero · Alicante</span>
+          <span>JULEX · Alicante</span>
           <div className="flex gap-4">
             <Link to="/" className="hover:text-muted">
               Inicio
