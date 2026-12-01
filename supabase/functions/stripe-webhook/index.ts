@@ -118,11 +118,13 @@ async function crearSuscripcionDeAlta(sesion: any) {
     customer: cliente,
     items: [
       {
+        // Cuota plana de 25 €/mes: una sola unidad, no una por llavero.
         price: Deno.env.get('STRIPE_PRICE_CUOTA')!,
-        quantity: Math.min(40, Math.max(15, Number(sesion.metadata?.cantidad ?? 15))),
+        quantity: 1,
       },
     ],
     default_payment_method: metodo ?? undefined,
+    // El primer mes se cobró en el checkout: la cuota empieza al día 31.
     trial_period_days: 30,
     metadata: { barberia_id: barberiaId },
     default_tax_rates: [Deno.env.get('STRIPE_TAX_IVA')!],

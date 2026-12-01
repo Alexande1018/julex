@@ -1,11 +1,15 @@
 // JULEX · Checkout del alta y la suscripción
 //
-// El barbero entra desde Ajustes; la función cobra el alta (30 €) con la
-// tarjeta y guarda la tarjeta para la suscripción, que se crea en el
-// webhook con 30 días de prueba (el alta incluye el primer mes).
+// El barbero entra desde Ajustes; la función cobra la primera mensualidad
+// (25 €) y el material de los llaveros que pasan de 10, y guarda la tarjeta
+// para la suscripción, que se crea en el webhook con 30 días de prueba: el
+// primer mes ya está pagado aquí.
 
 import Stripe from 'npm:stripe@16.12.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
+
+// Los mismos números que src/lib/precios.ts y la migración 0043.
+const LLAVEROS_INCLUIDOS = 10;
 
 const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY')!, {
   apiVersion: '2024-11-20.acacia',
@@ -66,16 +70,18 @@ Deno.serve(async (req) => {
       .eq('barberia_id', barberiaId)
       .neq('estado', 'retirado');
 
-    const total = Math.max(15, count ?? 0);
-    const cantidad = Math.min(40, total);
-    // El material se paga desde el llavero 16; el tope de 40 es solo de cuota.
-    const extras = Math.max(0, total - 15);
+    const total = count ?? 0;
 
     const { data: sus } = await admin
       .from('suscripciones')
-      .select('stripe_customer_id')
+      .select('stripe_customer_id, stripe_subscription_id')
       .eq('barberia_id', barberiaId)
       .maybeSingle();
+
+    // El material solo se cobra la primera vez. Si la suscripción ya existió
+    // (aunque después se cancelara), esos llaveros ya se pagaron.
+    const yaTuvoSuscripcion = Boolean(sus?.stripe_subscription_id);
+    const extras = yaTuvoSuscripcion ? 0 : Math.max(0, total - LLAVEROS_INCLUIDOS);
 
     let cliente = sus?.stripe_customer_id as string | undefined;
     if (!cliente) {
@@ -89,7 +95,7 @@ Deno.serve(async (req) => {
         barberia_id: barberiaId,
         stripe_customer_id: cliente,
         estado: 'sin_activar',
-        cantidad,
+        cantidad: 1,
       });
     }
 
@@ -123,14 +129,14 @@ Deno.serve(async (req) => {
       invoice_creation: {
         enabled: true,
         invoice_data: {
-          description: 'Alta JULEX con 15 llaveros y el primer mes incluido',
+          description: `Primera mensualidad JULEX con ${LLAVEROS_INCLUIDOS} llaveros incluidos`,
           metadata: { barberia_id: barberiaId },
         },
       },
       metadata: {
         barberia_id: barberiaId,
         tipo: 'alta',
-        cantidad: String(cantidad),
+        cantidad: String(total),
         extras: String(extras),
       },
       success_url: `${origen}/barbero/ajustes?pago=ok`,

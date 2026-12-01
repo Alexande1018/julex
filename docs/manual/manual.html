@@ -120,7 +120,7 @@
     <div><span>8 · El panel: tus números</span><span class="n">10</span></div>
     <div><span>9 · Los llaveros</span><span class="n">11</span></div>
     <div><span>10 · Tu tarjeta, vista por el cliente</span><span class="n">12</span></div>
-    <div><span>11 · Dinero: alta, cuota y facturas</span><span class="n">13</span></div>
+    <div><span>11 · Dinero: cuota y facturas</span><span class="n">13</span></div>
     <div><span>12 · Datos y privacidad</span><span class="n">14</span></div>
     <div><span>13 · Problemas típicos</span><span class="n">15</span></div>
     <div><span>14 · Soporte</span><span class="n">16</span></div>
@@ -409,8 +409,8 @@
 <section class="page section">
   <div class="eyebrow">9 · Llaveros</div>
   <h2>Los llaveros</h2>
-  <p>El alta incluye <strong>15 llaveros</strong> ya grabados. Se asignan a los clientes desde la app; no hay que
-  escribir nada.</p>
+  <p>El alta incluye <strong>10 llaveros</strong> ya grabados y su material no se cobra. Se asignan a los
+  clientes desde la app; no hay que escribir nada.</p>
 
   <h3>Qué lleva dentro</h3>
   <p>El chip solo guarda una dirección: <strong>julex.app/nfc/…</strong>. Esa dirección es la que decide qué
@@ -421,8 +421,8 @@
   </ul>
 
   <h3>Si necesitas más</h3>
-  <p>En Ajustes, <strong>«Pedir más llaveros»</strong>, de <strong>5 en 5</strong>. Cada llavero que pase de los 15
-  del alta cuesta <strong>1 € + IVA una sola vez</strong>, aparte de su euro mensual mientras esté activo.</p>
+  <p>En Ajustes, <strong>«Pedir más llaveros»</strong>, de <strong>5 en 5</strong>. Cada llavero que pase de los 10
+  del alta cuesta <strong>2 € + IVA una sola vez</strong>, y no sube tu cuota mensual.</p>
 
   <h3>Si un cliente se va</h3>
   <p>Retira su llavero desde la ficha. El llavero deja de abrir su tarjeta para siempre y no vuelve a usarse:
@@ -475,23 +475,27 @@
 <!-- ================= 11 ================= -->
 <section class="page section">
   <div class="eyebrow">11 · Dinero</div>
-  <h2>Alta, cuota y facturas</h2>
+  <h2>Cuota y facturas</h2>
 
   <table>
     <tr><th>Concepto</th><th>Importe</th><th>Cuándo</th></tr>
-    <tr><td>Alta</td><td class="num">30 € + IVA</td><td>Una vez. Incluye 15 llaveros y el primer mes.</td></tr>
-    <tr><td>Cuota mensual</td><td class="num">15 € + IVA mínimo</td><td>1 € por llavero activo, con tope de 40 €/mes.</td></tr>
-    <tr><td>Llavero adicional</td><td class="num">1 € + IVA</td><td>Una sola vez, desde el 16.º llavero.</td></tr>
+    <tr><td>Alta</td><td class="num">0 €</td><td>No se cobra.</td></tr>
+    <tr><td>Primera mensualidad</td><td class="num">25 € + IVA</td><td>Al contratar. Incluye 10 llaveros.</td></tr>
+    <tr><td>Cuota mensual</td><td class="num">25 € + IVA</td><td>Cada mes, igual con 10 que con 60 llaveros.</td></tr>
+    <tr><td>Llavero adicional</td><td class="num">2 € + IVA</td><td>Una sola vez, desde el 11.º llavero.</td></tr>
     <tr><td>Envío</td><td class="num">Incluido</td><td>A toda España.</td></tr>
   </table>
 
-  <h3>Ejemplos de cuota</h3>
+  <h3>Ejemplos</h3>
   <table>
-    <tr><th>Llaveros</th><th>Cuota mensual</th></tr>
-    <tr><td>15</td><td class="num">15 €</td></tr>
-    <tr><td>30</td><td class="num">30 €</td></tr>
-    <tr><td>40 o más</td><td class="num">40 € (tope)</td></tr>
+    <tr><th>Llaveros</th><th>Cuota mensual</th><th>Material, una vez</th></tr>
+    <tr><td>10</td><td class="num">25 €</td><td class="num">—</td></tr>
+    <tr><td>30</td><td class="num">25 €</td><td class="num">40 €</td></tr>
+    <tr><td>60</td><td class="num">25 €</td><td class="num">100 €</td></tr>
   </table>
+
+  <p class="small muted">La cuota no sube con los llaveros. Los 10 primeros van incluidos; a partir de ahí,
+  cada uno cuesta 2 € + IVA una sola vez, con un pedido mínimo de 5.</p>
 
   <h3>El pago automático</h3>
   <p>Se activa en <strong>Ajustes → Pago automático</strong>: metes la tarjeta en la página segura de Stripe y

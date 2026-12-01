@@ -811,7 +811,7 @@ async function main() {
   await db.query(`delete from admins where user_id = $1`, [dueno]);
 
   /* ------------------------------------------------------------------ */
-  /* Tope de cuota: el llavero que pasa de 40 se cobra una vez          */
+  /* Material: el llavero que pasa de 10 se cobra 2 € una sola vez      */
   /* ------------------------------------------------------------------ */
 
   const tope = await db.query(
@@ -837,13 +837,13 @@ async function main() {
     [topeId],
   );
   const cargos40 = await db.query(
-    `select count(*)::int n from cargos_llavero where barberia_id = $1`,
+    `select count(*)::int n, coalesce(sum(importe), 0)::numeric s from cargos_llavero where barberia_id = $1`,
     [topeId],
   );
   ok(activos40.rows[0].n === 40, 'Cuarenta llaveros activos');
   ok(
-    cargos40.rows[0].n === 25,
-    'Con 40 llaveros, 25 pasan de los 15 incluidos: 25 € de material',
+    cargos40.rows[0].n === 30 && Number(cargos40.rows[0].s) === 60,
+    'Con 40 llaveros, 30 pasan de los 10 incluidos: 60 € de material',
     JSON.stringify(cargos40.rows[0]),
   );
 
@@ -861,8 +861,8 @@ async function main() {
     [topeId],
   );
   ok(
-    cargos42.rows[0].n === 27 && Number(cargos42.rows[0].s) === 27,
-    'De los 42 llaveros, 27 pasan de los 15 incluidos y se apuntan a 1 €',
+    cargos42.rows[0].n === 32 && Number(cargos42.rows[0].s) === 64,
+    'De los 42 llaveros, 32 pasan de los 10 incluidos y se apuntan a 2 €',
     JSON.stringify(cargos42.rows[0]),
   );
 
@@ -882,7 +882,7 @@ async function main() {
     `select count(*)::int n from cargos_llavero where barberia_id = $1 and cobrado_en is null`,
     [topeId],
   );
-  ok(cobrado.rows[0].n === 27 && pendiente.rows[0].n === 0, 'El material se marca como cobrado');
+  ok(cobrado.rows[0].n === 32 && pendiente.rows[0].n === 0, 'El material se marca como cobrado');
   await db.query(`delete from admins where user_id = $1`, [dueno]);
 
   /* ------------------------------------------------------------------ */
@@ -937,7 +937,7 @@ async function main() {
   await db.query(`delete from admins where user_id = $1`, [dueno]);
 
   /* ------------------------------------------------------------------ */
-  /* El llavero extra se cobra desde el 16.º, una vez                    */
+  /* El llavero extra se cobra desde el 11.º, una vez                    */
   /* ------------------------------------------------------------------ */
 
   const l16 = await db.query(
@@ -956,9 +956,43 @@ async function main() {
     [l16id],
   );
   ok(
-    cargos16.rows[0].n === 5 && Number(cargos16.rows[0].s) === 5,
-    'Los 15 primeros llaveros no se cobran; del 16 al 20, 1 € cada uno',
+    cargos16.rows[0].n === 10 && Number(cargos16.rows[0].s) === 20,
+    'Los 10 primeros llaveros no se cobran; del 11 al 20, 2 € cada uno',
     JSON.stringify(cargos16.rows[0]),
+  );
+
+  /* ------------------------------------------------------------------ */
+  /* Los precios viven en la base de datos                               */
+  /* ------------------------------------------------------------------ */
+
+  const precios = await db.query(
+    `select public.cuota_mensual()::numeric c,
+            public.llaveros_incluidos_alta()::int i,
+            public.precio_llavero_extra()::numeric p`,
+  );
+  ok(
+    Number(precios.rows[0].c) === 25 && precios.rows[0].i === 10 && Number(precios.rows[0].p) === 2,
+    'Cuota 25 €/mes, 10 incluidos y 2 € por llavero extra',
+    JSON.stringify(precios.rows[0]),
+  );
+
+  await db.query(`select set_config('test.uid', $1, false)`, [dueno]);
+  let minimoRechazado = false;
+  try {
+    await db.query(`select public.pedir_llaveros(4)`);
+  } catch {
+    minimoRechazado = true;
+  }
+  ok(minimoRechazado, 'Un pedido de 4 llaveros se rechaza');
+
+  const pedido = await db.query(`select public.pedir_llaveros(5) as r`);
+  const pedidoCinco = pedido.rows[0].r;
+  ok(
+    Number(pedidoCinco.cuota) === 25 &&
+      pedidoCinco.extras === 5 &&
+      Number(pedidoCinco.importe_extra) === 10,
+    'Pedir 5 llaveros: 10 € una sola vez y la cuota sigue en 25 €',
+    JSON.stringify(pedidoCinco),
   );
 
   /* ------------------------------------------------------------------ */
@@ -988,10 +1022,14 @@ async function main() {
     JSON.stringify(pedidoAlta.rows[0] ?? {}),
   );
   ok(tagsAlta.rows[0].n === 20, 'Y crea los 20 llaveros del alta');
+  const cargosAlta = await db.query(
+    `select count(*)::int n, coalesce(sum(importe), 0)::numeric s from cargos_llavero where barberia_id = $1`,
+    [altaId],
+  );
   ok(
-    (await db.query(`select count(*)::int n from cargos_llavero where barberia_id = $1`, [altaId]))
-      .rows[0].n >= 5,
-    'Los llaveros del alta que pasan de 15 se cobran una vez',
+    cargosAlta.rows[0].n === 10 && Number(cargosAlta.rows[0].s) === 20,
+    'Los llaveros del alta que pasan de 10 se cobran una vez a 2 €',
+    JSON.stringify(cargosAlta.rows[0]),
   );
 
   const idPedido = (await db.query(`select id from pedidos_llavero where barberia_id = $1`, [altaId])).rows[0].id;

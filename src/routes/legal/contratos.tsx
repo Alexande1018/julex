@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Lista, MarcoLegal, Seccion, Tabla } from '../../components/MarcoLegal';
+import { CUOTA_MENSUAL, LLAVEROS_INCLUIDOS, MINIMO_PEDIDO, PRECIO_LLAVERO } from '../../lib/precios';
 
 const CONTACTO = 'gestionjulex@gmail.com';
 
@@ -11,8 +12,8 @@ export function Condiciones() {
       intro={
         <p>
           Estas condiciones son entre JULEX y el negocio, no entre el negocio y su cliente. Al
-          contratar declaras que actúas en el ámbito de tu actividad profesional. Versión 1 · 11 de
-          noviembre de 2026.
+          contratar declaras que actúas en el ámbito de tu actividad profesional. Versión 2 · 1 de
+          diciembre de 2026.
         </p>
       }
     >
@@ -28,40 +29,42 @@ export function Condiciones() {
         </p>
       </Seccion>
 
-      <Seccion titulo="Alta, precio y cuota">
+      <Seccion titulo="Precio y cuota">
         <p className="font-serif text-[15px] leading-snug text-ink">
-          Una cuota que nunca supera los 40 €/mes. Incluye hasta 40 llaveros activos. A partir de ahí,
-          cada llavero nuevo cuesta 1 € una sola vez, sin aumentar la cuota mensual.
+          Sin alta. {CUOTA_MENSUAL} €/mes + IVA, con {LLAVEROS_INCLUIDOS} llaveros incluidos. La cuota
+          no cambia con los llaveros: cada llavero de más cuesta {PRECIO_LLAVERO} € + IVA una sola vez.
         </p>
         <Tabla
           cabecera={['Concepto', 'Importe', 'Cuándo']}
           filas={[
-            ['Alta', '30 € + IVA', 'Una vez, al contratar; incluye 15 llaveros y el primer mes'],
+            ['Alta', '0 €', 'No se cobra'],
             [
-              'Cuota mensual',
-              '15 €/mes + IVA como mínimo; 1 € más por cada llavero activo a partir del decimoquinto, hasta un tope de 40 €/mes',
-              'Desde el día 1 del mes siguiente al alta',
+              'Primera mensualidad',
+              `${CUOTA_MENSUAL} € + IVA, con ${LLAVEROS_INCLUIDOS} llaveros incluidos`,
+              'Al contratar',
             ],
+            ['Cuota mensual', `${CUOTA_MENSUAL} €/mes + IVA, plana`, 'Cada mes'],
             [
               'Llavero adicional',
-              '1 € + IVA, una sola vez por llavero, desde el decimosexto',
+              `${PRECIO_LLAVERO} € + IVA, una sola vez por llavero, desde el undécimo`,
               'Al pedirlo; no se repite',
             ],
           ]}
         />
         <p>
-          Ejemplos: con los 15 del alta se pagan 15 €/mes. Con 30 llaveros, 30 €/mes y 15 € una sola
-          vez por los quince que no venían incluidos. Con 50, 40 €/mes (tope) y 35 € una sola vez. Con
-          100, 40 €/mes y 85 € una sola vez.
+          Ejemplos: con los {LLAVEROS_INCLUIDOS} del alta se pagan {CUOTA_MENSUAL} €/mes. Con 30
+          llaveros, {CUOTA_MENSUAL} €/mes y {(30 - LLAVEROS_INCLUIDOS) * PRECIO_LLAVERO} € una sola vez
+          por los que no venían incluidos. Con 60, {CUOTA_MENSUAL} €/mes y{' '}
+          {(60 - LLAVEROS_INCLUIDOS) * PRECIO_LLAVERO} € una sola vez.
         </p>
         <p>
           Los importes se facturan con el IVA que corresponda. La cuota se devenga por meses completos
-          naturales y no se prorratea por días. El alta incluye el primer mes: la primera factura de
-          cuota es la del mes siguiente.
+          naturales y no se prorratea por días. La primera mensualidad se paga al contratar y cubre el
+          primer mes: la siguiente factura de cuota es la del mes siguiente.
         </p>
         <p>
-          El recuento de llaveros activos se toma el día 1 de cada mes. Un llavero retirado no cuenta.
-          Un llavero extra se cobra una sola vez, aunque después se desvincule y se vuelva a usar.
+          Un llavero retirado no se recicla y no descuenta de la cuota. Un llavero extra se cobra una
+          sola vez, aunque después se desvincule y se vuelva a usar.
         </p>
       </Seccion>
 
@@ -88,13 +91,15 @@ export function Condiciones() {
 
       <Seccion titulo="Llaveros">
         <p>
-          Los 15 llaveros del alta se entregan grabados con una dirección única. Son del negocio y no
-          se reasignan: un llavero retirado queda muerto para siempre. Los defectos de fabricación se
-          sustituyen avisando en el plazo de un mes desde la entrega.
+          Los {LLAVEROS_INCLUIDOS} llaveros del alta se entregan grabados con una dirección única y su
+          material no se cobra. Son del negocio y no se reasignan: un llavero retirado queda muerto
+          para siempre. Los defectos de fabricación se sustituyen avisando en el plazo de un mes desde
+          la entrega.
         </p>
         <p>
-          Los pedidos adicionales van de <strong>5 en 5 llaveros como mínimo</strong>. Cada llavero por
-          encima de los 40 activos se cobra a 1 € + IVA una sola vez.
+          Los pedidos adicionales van de <strong>{MINIMO_PEDIDO} en {MINIMO_PEDIDO} llaveros como
+          mínimo</strong>. Cada llavero por encima de los {LLAVEROS_INCLUIDOS} incluidos se cobra a{' '}
+          {PRECIO_LLAVERO} € + IVA una sola vez. El material no aumenta la cuota mensual.
         </p>
         <p>
           El grabado se hace con el dominio que JULEX indique en ese momento. Cambiar de dominio

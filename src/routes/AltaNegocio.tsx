@@ -5,6 +5,8 @@ import { Btn, Eyebrow, Field, Rule, Wordmark, cn, inputClases, toast } from '../
 import { TIPOS, vocabulario } from '../lib/vocabulario';
 import type { TipoNegocio } from '../lib/types';
 import { haySupabase, supabase } from '../lib/supabase';
+import { fmtEuros } from '../lib/format';
+import { CUOTA_MENSUAL, IVA, LLAVEROS_INCLUIDOS, MINIMO_PEDIDO, PRECIO_LLAVERO } from '../lib/precios';
 
 const PROVINCIAS = [
   'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz', 'Barcelona', 'Burgos', 'Cáceres',
@@ -39,9 +41,10 @@ export default function AltaNegocio() {
   const [ocupado, setOcupado] = useState(false);
 
   const v = vocabulario(form.tipo);
-  const total = 15 + form.extras;
-  const extrasCobro = Math.max(0, total - 15);
-  const cuota = Math.min(40, Math.max(15, total));
+  const total = LLAVEROS_INCLUIDOS + form.extras;
+  const extrasCobro = total - LLAVEROS_INCLUIDOS;
+  const material = extrasCobro * PRECIO_LLAVERO;
+  const sinIva = CUOTA_MENSUAL + material;
 
   const set = (k: keyof typeof form, valor: string | number) =>
     setForm((f) => ({ ...f, [k]: valor }));
@@ -135,8 +138,9 @@ export default function AltaNegocio() {
             Tu negocio, en marcha hoy
           </h1>
           <p className="mt-3 text-[13px] leading-relaxed text-ink-soft">
-            15 llaveros y el primer mes incluidos en el alta de 30 € + IVA. Envío a toda España
-            incluido. Después, {cuota} €/mes.
+            {LLAVEROS_INCLUIDOS} llaveros incluidos. Sin alta: hoy pagas la primera mensualidad de{' '}
+            {fmtEuros(CUOTA_MENSUAL)} + IVA. Envío a toda España incluido. Después,{' '}
+            {fmtEuros(CUOTA_MENSUAL)}/mes + IVA.
           </p>
         </header>
 
@@ -275,11 +279,13 @@ export default function AltaNegocio() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-[12px] font-semibold text-ink">Llaveros</p>
-                <p className="mt-0.5 text-[10.5px] text-muted">15 incluidos · de 5 en 5</p>
+                <p className="mt-0.5 text-[10.5px] text-muted">
+                  {LLAVEROS_INCLUIDOS} incluidos · de 5 en 5
+                </p>
               </div>
               <div className="flex items-center gap-3">
                 <button
-                  onClick={() => set('extras', Math.max(0, form.extras - 5))}
+                  onClick={() => set('extras', Math.max(0, form.extras - MINIMO_PEDIDO))}
                   className="inline-flex size-7 items-center justify-center rounded-[2px] border border-line text-[15px] text-ink-soft"
                   aria-label="Quitar cinco"
                 >
@@ -287,7 +293,7 @@ export default function AltaNegocio() {
                 </button>
                 <span className="num w-8 text-center font-serif text-[18px] text-ink">{total}</span>
                 <button
-                  onClick={() => set('extras', form.extras + 5)}
+                  onClick={() => set('extras', form.extras + MINIMO_PEDIDO)}
                   className="inline-flex size-7 items-center justify-center rounded-[2px] border border-line text-[15px] text-ink-soft"
                   aria-label="Añadir cinco"
                 >
@@ -297,7 +303,8 @@ export default function AltaNegocio() {
             </div>
             {extrasCobro > 0 && (
               <p className="mt-2 text-[10.5px] leading-relaxed text-clay">
-                {extrasCobro} llaveros de más: 1 € cada uno una sola vez, por el llavero.
+                {extrasCobro} llaveros de más: {fmtEuros(PRECIO_LLAVERO)} cada uno una sola vez, por el
+                llavero.
               </p>
             )}
           </div>
@@ -324,31 +331,29 @@ export default function AltaNegocio() {
 
           <div className="rounded-[3px] border border-line bg-paper px-3.5 py-3">
             <div className="flex items-baseline justify-between">
-              <span className="text-[12px] text-muted">Alta (15 llaveros y primer mes)</span>
-              <span className="num text-[13px] text-ink">30,00 €</span>
+              <span className="text-[12px] text-muted">Primera mensualidad</span>
+              <span className="num text-[13px] text-ink">{fmtEuros(CUOTA_MENSUAL)}</span>
             </div>
             {extrasCobro > 0 && (
               <div className="mt-1 flex items-baseline justify-between">
                 <span className="text-[12px] text-muted">
                   {extrasCobro} llaveros de más
                 </span>
-                <span className="num text-[13px] text-ink">{extrasCobro},00 €</span>
+                <span className="num text-[13px] text-ink">{fmtEuros(material)}</span>
               </div>
             )}
             <div className="mt-1 flex items-baseline justify-between">
               <span className="text-[12px] text-muted">IVA 21 %</span>
-              <span className="num text-[13px] text-ink">
-                {(((extrasCobro + 30) * 0.21)).toFixed(2).replace('.', ',')} €
-              </span>
+              <span className="num text-[13px] text-ink">{fmtEuros(sinIva * IVA)}</span>
             </div>
             <div className="mt-2 flex items-baseline justify-between border-t border-line-soft pt-2">
               <span className="text-[12px] font-semibold text-ink">Total hoy</span>
               <span className="num font-serif text-[20px] text-ink">
-                {((extrasCobro + 30) * 1.21).toFixed(2).replace('.', ',')} €
+                {fmtEuros(sinIva * (1 + IVA))}
               </span>
             </div>
             <p className="mt-1 text-[10px] text-faint">
-              Después {cuota} €/mes + IVA. Sin permanencia.
+              Sin alta. Después {fmtEuros(CUOTA_MENSUAL)}/mes + IVA. Sin permanencia.
             </p>
           </div>
 

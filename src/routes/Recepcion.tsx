@@ -15,6 +15,7 @@ import { iniciarAltaMeta, prepararSdkMeta, type ConfigMetaWhatsApp } from '../li
 import { useDb } from '../lib/store';
 import { barberiaActiva } from '../lib/derive';
 import { fmtEuros, haceCuanto } from '../lib/format';
+import { CUOTA_MENSUAL } from '../lib/precios';
 import { haySupabase } from '../lib/supabase';
 import { AVATARES } from '../lib/avatares';
 import {
@@ -564,8 +565,9 @@ export default function Recepcion() {
                   </>
                 ) : !requisitos.pagada ? (
                   <>
-                    La recepción se cobra aparte: <span className="font-semibold text-ink">10 €/mes</span> que
-                    se suman a tu cuota. Actívala y podrás conectar tu WhatsApp.
+                    La recepción se cobra aparte:{' '}
+                    <span className="font-semibold text-ink">10 €/mes</span> que se suman a los{' '}
+                    {fmtEuros(CUOTA_MENSUAL)}/mes de la cuota. Actívala y podrás conectar tu WhatsApp.
                   </>
                 ) : (
                   'La cuenta tiene un pago pendiente. Cuando se regularice podrás conectar WhatsApp.'

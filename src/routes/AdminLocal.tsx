@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Download, Copy, Nfc, Plus, Search } from 'lucide-react';
 import { haySupabase, supabase } from '../lib/supabase';
 import { fmtEuros } from '../lib/format';
+import { CUOTA_MENSUAL, LLAVEROS_INCLUIDOS, MINIMO_PEDIDO, PRECIO_LLAVERO } from '../lib/precios';
 import { Salir } from '../components/Salir';
 import { CodigoQr } from '../components/CodigoQr';
 import { TIPOS, vocabulario } from '../lib/vocabulario';
@@ -18,9 +19,6 @@ import {
   inputClases,
   toast,
 } from '../components/ui';
-
-const CUOTA_MINIMA = 15;
-const CUOTA_MAXIMA = 40;
 
 interface FilaLlavero {
   id: string;
@@ -180,7 +178,6 @@ export default function AdminLocal() {
   const activos = llaveros.filter((l) => l.estado === 'activo');
   const libres = llaveros.filter((l) => l.estado === 'sin_asignar');
   const retirados = llaveros.filter((l) => l.estado === 'retirado');
-  const cuota = Math.min(CUOTA_MAXIMA, Math.max(CUOTA_MINIMA, activos.length));
 
   const lista = useMemo(() => {
     const base =
@@ -300,7 +297,7 @@ export default function AdminLocal() {
         <section className="grid grid-cols-3 gap-x-4">
           <Stat valor={clientes} etiqueta="Clientes" />
           <Stat valor={activos.length} etiqueta="Activos" nota={`de ${llaveros.length}`} />
-          <Stat valor={fmtEuros(cuota)} etiqueta="Cuota" />
+          <Stat valor={fmtEuros(CUOTA_MENSUAL)} etiqueta="Cuota" />
         </section>
 
         <Rule className="my-6" />
@@ -396,11 +393,7 @@ export default function AdminLocal() {
             {local.nota_cobro && <p>Nota: {local.nota_cobro}</p>}
             {local.suspension_manual && <p className="text-clay">Suspendido a mano.</p>}
             <p>
-              Cuota:{' '}
-              <span className="text-ink-soft">
-                {fmtEuros(Math.min(CUOTA_MAXIMA, Math.max(CUOTA_MINIMA, activos.length)))}
-                {activos.length >= CUOTA_MAXIMA ? ' (tope)' : ''}
-              </span>
+              Cuota: <span className="text-ink-soft">{fmtEuros(CUOTA_MENSUAL)}</span>
             </p>
             <p>
               Material pendiente:{' '}
@@ -644,19 +637,19 @@ export default function AdminLocal() {
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
-            <Btn v="outline" t="md" onClick={() => void anadir(15)} disabled={ocupado}>
-              <Plus size={13} /> 15 llaveros
+            <Btn v="outline" t="md" onClick={() => void anadir(LLAVEROS_INCLUIDOS)} disabled={ocupado}>
+              <Plus size={13} /> {LLAVEROS_INCLUIDOS} llaveros
             </Btn>
-            <Btn v="quiet" t="md" onClick={() => void anadir(5)} disabled={ocupado}>
-              <Plus size={13} /> 5 llaveros
+            <Btn v="quiet" t="md" onClick={() => void anadir(MINIMO_PEDIDO)} disabled={ocupado}>
+              <Plus size={13} /> {MINIMO_PEDIDO} llaveros
             </Btn>
             <Link to={`/cita/${local.slug}`} className={btnClases('quiet', 'md')}>
               Ver reservas
             </Link>
           </div>
           <p className="mt-2 text-[10.5px] leading-relaxed text-faint">
-            Mínimo 5 llaveros por pedido. A partir del llavero 41, cada uno se cobra a 1 € una sola
-            vez.
+            Mínimo {MINIMO_PEDIDO} llaveros por pedido. Cada llavero por encima de los{' '}
+            {LLAVEROS_INCLUIDOS} del alta se cobra a {fmtEuros(PRECIO_LLAVERO)} una sola vez.
           </p>
         </section>
       </div>

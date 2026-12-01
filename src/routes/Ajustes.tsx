@@ -14,6 +14,7 @@ import {
   salir,
 } from '../lib/actions';
 import { barberiaActiva, cuotaMensual, resumenLlaveros, sillasDe } from '../lib/derive';
+import { CUOTA_MENSUAL, LLAVEROS_INCLUIDOS, MINIMO_PEDIDO, PRECIO_LLAVERO } from '../lib/precios';
 import { TIPOS, vocabulario } from '../lib/vocabulario';
 import type { Barberia } from '../lib/types';
 import { NOMBRE_DIA, horarioSemanal, validarHorario, type DiaHorario } from '../lib/horario';
@@ -674,16 +675,8 @@ export default function Ajustes() {
             </div>
           </div>
           <p className="mt-2.5 text-[11px] leading-relaxed text-muted">
-            {cuota.tope ? (
-              <>
-                Has llegado al tope: la cuota no sube de 40 €. Cada llavero que pidas cuesta 1 € una
-                sola vez, y su euro mensual ya va dentro de esos 40 €.
-              </>
-            ) : cuota.minimo ? (
-              'Mínimo de 15 €: se factura por los 15 llaveros incluidos en el alta, estén asignados o no.'
-            ) : (
-              '15 € de base más 1 € por cada llavero activo a partir del decimoquinto, hasta un tope de 40 €.'
-            )}
+            Cuota plana: no sube con los llaveros. Los {LLAVEROS_INCLUIDOS} del alta van incluidos y
+            cada llavero de más cuesta {fmtEuros(PRECIO_LLAVERO)} una sola vez.
           </p>
           {llaveros.sinAsignar > 0 && (
             <p className="mt-1.5 text-[11px] text-bronze">
@@ -695,8 +688,9 @@ export default function Ajustes() {
           </Btn>
 
           <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
-            ¿Necesitas más? Se piden de 5 en 5 como mínimo: escríbenos y te los preparamos. Cada uno
-            cuesta 1 € una sola vez por el llavero, aparte de su euro mensual mientras esté activo.
+            ¿Necesitas más? Se piden de {MINIMO_PEDIDO} en {MINIMO_PEDIDO} como mínimo: escríbenos y
+            te los preparamos. Cada uno cuesta {fmtEuros(PRECIO_LLAVERO)} una sola vez y no cambia tu
+            cuota.
           </p>
         </div>
       </section>
@@ -769,7 +763,7 @@ export default function Ajustes() {
                 }. No se cobra mientras dure.`
               : suscripcion?.estado === 'impagada'
                 ? 'El último cobro no pasó. Actualiza la tarjeta para no perder el acceso.'
-                : 'Activa el cobro automático: 30 € de alta con los 15 llaveros y el primer mes incluidos, y después tu cuota mensual.'}
+                : `Activa el cobro automático: ${fmtEuros(CUOTA_MENSUAL)} de la primera mensualidad, sin alta, con los ${LLAVEROS_INCLUIDOS} llaveros incluidos. Después, ${fmtEuros(CUOTA_MENSUAL)}/mes.`}
         </p>
 
         <div className="mt-2.5 flex flex-wrap gap-2">
@@ -1015,15 +1009,12 @@ export default function Ajustes() {
               Activos ahora: <span className="text-ink-soft">{cuota.activos}</span>
             </p>
             <p>
-              Cuota después de activarlos:{' '}
-              <span className="font-semibold text-ink">
-                {fmtEuros(Math.min(40, Math.max(15, cuota.activos + cantidadPedido)))}
-              </span>{' '}
-              al mes
+              Tu cuota no cambia:{' '}
+              <span className="font-semibold text-ink">{fmtEuros(CUOTA_MENSUAL)}</span> al mes
             </p>
             <p className="text-clay">
-              {cantidadPedido} llaveros a 1 € = {fmtEuros(cantidadPedido)} una sola vez, por el
-              llavero.
+              {cantidadPedido} llaveros a {fmtEuros(PRECIO_LLAVERO)} ={' '}
+              {fmtEuros(cantidadPedido * PRECIO_LLAVERO)} una sola vez, por el llavero.
             </p>
             <p>Se te avisa cuando salgan y cuando lleguen. El importe aparece en tu factura.</p>
           </div>

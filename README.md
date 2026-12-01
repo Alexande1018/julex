@@ -7,8 +7,8 @@ de coches, y cambia su vocabulario según el oficio del local.
 publicación en Cloudflare Pages. Cada `git push` a `main` construye y publica desde GitHub Actions;
 `scripts/desplegar.sh` queda como respaldo manual.
 
-- Alta: **30 €** una vez, con 15 llaveros.
-- Cuota: **15 €/mes mínimo**; **1 € por llavero activo** a partir del decimoquinto, desde el segundo mes.
+- Alta: **0 €**. Pagas la **primera mensualidad de 25 €** con **10 llaveros** incluidos.
+- Cuota: **25 €/mes**, plana. Cada llavero de más, **2 € una sola vez** (mínimo 5 por pedido).
 - Sin planes, sin módulos, sin letra pequeña.
 
 ---
@@ -514,12 +514,14 @@ no es obligatorio.
 las suyas: `/local/<slug>/legal`, `/privacidad`, `/reservas` y `/fidelizacion`, con su domicilio y su
 correo legales (se piden al crear el local y se editan en Ajustes).
 
-**Precio publicado.** Alta 30 € + IVA con **15 llaveros incluidos** y el primer mes. Cada llavero
-que se añade a partir del decimosexto cuesta **1 € + IVA una sola vez** (el material), tanto en el
-alta como en los pedidos posteriores; el cargo se apunta solo en `cargos_llavero` al crear los
-llaveros y se marca cobrado desde la ficha del local. Aparte, la cuota mensual es de 15 € + IVA como
-mínimo, con 1 € por cada llavero activo, y un **tope de 40 €/mes**. Los pedidos adicionales van de
-**5 en 5 llaveros como mínimo**; el panel del administrador solo ofrece lotes de 5 y de 15.
+**Precio publicado.** No hay alta: al contratar se paga la **primera mensualidad de 25 € + IVA**, que
+incluye **10 llaveros** (su material no se cobra). Después, la cuota es de **25 €/mes + IVA, plana**:
+no sube con los llaveros. Cada llavero por encima de los 10 incluidos cuesta **2 € + IVA una sola vez**
+(el material), tanto en el alta como en los pedidos posteriores; el cargo se apunta solo en
+`cargos_llavero` al crear los llaveros y se marca cobrado desde la ficha del local. Los pedidos
+adicionales van de **5 en 5 llaveros como mínimo**; el panel del administrador ofrece lotes de 5 y de
+10. Los tres números viven en `src/lib/precios.ts`, en la migración `0043_precios_25.sql` y en los
+precios de Stripe: se cambian juntos o no se cambian.
 
 **Cobro.** Cada local tiene `proximo_pago` y un `estado_cobro` que avanza solo:
 `al_dia` → `pendiente` (venció hace menos de 8 días, todo sigue) → `lectura` (hasta 15 días: el local
@@ -531,11 +533,11 @@ pagado (`marcar_pagado`) o suspende a mano con una nota (`suspender_local`). La 
 la revierte el barrido.
 
 **Alta a distancia.** `/alta` es pública: el negocio rellena sus datos, la dirección de envío y
-cuántos llaveros quiere (15 incluidos, de 5 en 5), y paga el alta con Stripe en el mismo flujo. La
+cuántos llaveros quiere (10 incluidos, de 5 en 5), y paga en el mismo flujo con Stripe. La
 función `crear_alta_publica` crea la cuenta con el correo ya confirmado, siembra servicios, sillón y
-horario, y genera los llaveros sin asignar. El pago cobra los 30 € + IVA y, si pasa de 40 llaveros,
-1 € una sola vez por cada extra. La dirección queda en la ficha del local, en el panel del
-administrador.
+horario, y genera los llaveros sin asignar. El pago cobra la primera mensualidad de 25 € + IVA y,
+por cada llavero por encima de 10, 2 € + IVA una sola vez. La dirección queda en la ficha del local,
+en el panel del administrador.
 
 **Clientes perdidos.** El panel lista a quien lleva más de 60 días sin venir. Cada uno tiene dos
 salidas: **«Baja»** manda una petición al administrador (`peticiones_admin`) para que retire el
@@ -561,7 +563,7 @@ vinculación permanente y el panel de administrador con sus locales.
 | Lectura NFC | La hace el móvil del cliente al acercar el chip: abre `/nfc/:token`. La app no lee chips. |
 | WhatsApp (recepción) | **Construido, sin desplegar.** Código y migraciones probados; faltan `supabase db push`, las funciones y la app de Meta. `npm run preflight` dice qué falta. |
 | WhatsApp / SMS (avisos de la app) | **Próximamente.** Los avisos quedan registrados; el envío desde el panel llega después. |
-| Cobro de la cuota | Se **calcula** (máximo entre 15 € y llaveros activos), no se factura. |
+| Cobro de la cuota | Suscripción de Stripe a **25 €/mes** (una unidad, no una por llavero). El panel la calcula igual para todos los locales. |
 | Reseñas, bonos, club, caja | No construidos. |
 
 Los ingresos se calculan **a precio de tarifa** a partir de visitas registradas; la caja real
@@ -645,7 +647,7 @@ Notas para el paso a producción:
 
 - **El llavero muere con el cliente.** Un llavero retirado no se reasigna: su token y su QR quedan muertos para siempre.
 - **Sin planes.** Todo lo construido va incluido; no hay botones bloqueados ni mejoras de plan.
-- **Cuota = `max(15, llaveros activos)`.** Con cero activos se siguen cobrando 15 €: es una cuota fija de hecho, y se dice tal cual.
+- **Cuota plana de 25 €/mes.** No depende de los llaveros: los 10 del alta van incluidos y cada uno de más cuesta 2 € una sola vez. No hay tope que alcanzar.
 - **Demo aislada.** Clave `julex.demo.v1`, versión de seed en `SEED_VERSION`. Nada toca datos reales.
 
 Datos de demostración: Barbería Pablo, 3 servicios (15 €/30 min, 22 €/45 min, 10 €/20 min), 6 clientes (P-0001…P-0006, con 3, 7, 12, 23, 1 y 9 cortes), 15 llaveros (uno retirado), 3 citas hoy y 3 mañana, dos clientes esperando, uno en el sillón y una promoción 10+1.

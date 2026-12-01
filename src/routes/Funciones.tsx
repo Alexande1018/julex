@@ -18,6 +18,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Eyebrow, Rule, Wordmark, btnClases } from '../components/ui';
+import { CUOTA_MENSUAL, LLAVEROS_INCLUIDOS, MINIMO_PEDIDO, PRECIO_LLAVERO } from '../lib/precios';
 import { haySupabase } from '../lib/supabase';
 
 /* ------------------------------------------------------------------ */
@@ -195,15 +196,15 @@ const GRUPOS = [
       {
         Icon: Wallet,
         titulo: 'Sin permanencia',
-        texto: 'La cuota nunca pasa de 40 € al mes. Cada llavero extra, 1 € una sola vez.',
+        texto: `Cuota plana de ${CUOTA_MENSUAL} € al mes, sin alta. Cada llavero extra, ${PRECIO_LLAVERO} € una sola vez.`,
       },
     ],
   },
 ];
 
 const CIFRAS = [
-  { dato: '15', texto: 'llaveros incluidos en el alta' },
-  { dato: '40 €', texto: 'es el tope de la cuota mensual' },
+  { dato: String(LLAVEROS_INCLUIDOS), texto: 'llaveros incluidos en el alta' },
+  { dato: `${CUOTA_MENSUAL} €`, texto: 'al mes, sin alta: pagas la primera mensualidad' },
   { dato: '60 días', texto: 'y sabes quién no vuelve' },
   { dato: '0', texto: 'apps que instalar tus clientes' },
 ];
@@ -245,7 +246,7 @@ const PREGUNTAS = [
   },
   {
     q: '¿Qué cuesta?',
-    a: 'Alta de 30 € + IVA con 15 llaveros y el primer mes incluido. Después, cuota mensual desde 15 € + IVA, con un tope de 40 € al mes. Sin permanencia.',
+    a: `Sin alta: pagas la primera mensualidad de ${CUOTA_MENSUAL} € + IVA, que incluye ${LLAVEROS_INCLUIDOS} llaveros. Después, ${CUOTA_MENSUAL} €/mes + IVA, planos. Cada llavero de más, ${PRECIO_LLAVERO} € + IVA una sola vez (mínimo ${MINIMO_PEDIDO}). Sin permanencia.`,
   },
   {
     q: '¿Y mis datos?',
@@ -452,8 +453,8 @@ export default function Funciones() {
             <div>
               <h2 className="font-serif text-[26px] leading-tight text-ink">¿Lo ves para tu negocio?</h2>
               <p className="mt-2 max-w-[44ch] text-[12.5px] leading-relaxed text-muted">
-                Alta de 30 € + IVA con 15 llaveros y el primer mes incluido. Cuota desde 15 € al mes, tope
-                de 40. Sin permanencia.
+                Sin alta: {CUOTA_MENSUAL} €/mes + IVA, con {LLAVEROS_INCLUIDOS} llaveros incluidos. Cada
+                llavero de más, {PRECIO_LLAVERO} € una sola vez. Sin permanencia.
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <Link to={cta} className={btnClases('primary', 'lg', 'px-6')}>
