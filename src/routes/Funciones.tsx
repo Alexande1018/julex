@@ -241,7 +241,7 @@ const PREGUNTAS = [
   },
   {
     q: '¿Sirve para mi oficio?',
-    a: 'JULEX está pensado para casi cualquier negocio que se maneje por medio de citas. Al crear el local eliges el oficio —hay once de fábrica, de barbería a taller— y cambian las palabras y los servicios de partida, no el funcionamiento.',
+    a: 'JULEX está pensado para casi cualquier negocio que se maneje por medio de citas. Al crear el local eliges tu oficio: la app cambia sus palabras y arranca con los servicios típicos de tu actividad. Y si más adelante cambias, se ajusta desde Ajustes.',
   },
   {
     q: '¿Qué cuesta?',
