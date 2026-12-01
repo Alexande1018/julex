@@ -1,6 +1,6 @@
 # JULEX · Escaparate
 
-**Rama:** `escaparate` · **Fecha:** 1 de diciembre de 2026 · **Estado:** implementado y probado en local/demo; **no desplegado en producción**.
+**Rama:** `escaparate` (fusionada a `main`) · **Fecha:** 1 de diciembre de 2026 · **Estado:** **desplegado en producción**; complemento listo, sin suscripción activa todavía.
 
 ---
 
@@ -60,7 +60,7 @@ Las funciones de reserva `solicitar_cita` (9 argumentos), `mover_cita` y `crear_
 - El webhook `stripe-webhook` sincroniza `barberias.escaparate_activo` con la presencia del ítem, igual que recepción. Si se quita desde Stripe, la página y los anuncios se apagan solos.
 - La publicación pública exige **las tres cosas**: local activo, `estado_cobro='al_dia'`, complemento pagado y `publicado=true`. No es un control visual: la función `security definer` lo comprueba.
 - Al dar de baja: deja de publicarse y de aparecer; la configuración se conserva; llaveros, citas y resto del servicio siguen igual.
-- **No se ha creado ningún precio ni producto en Stripe en producción**: es un cambio financiero y requiere autorización expresa. Sin `STRIPE_PRICE_ESCAPARATE`, el panel muestra «Falta el precio de Escaparate en Stripe» y no permite contratar.
+- **Precio creado en Stripe live** el 1 dic 2026: producto **JULEX Escaparate**, precio **5,00 EUR/mes recurrente, impuesto no incluido**, y secreto `STRIPE_PRICE_ESCAPARATE` configurado. Tiene 0 suscripciones. El ítem se añade con la tarifa manual de IVA del 21 % que ya usa la cuota principal.
 - Los locales que pagan por transferencia no tienen suscripción de Stripe y no pueden contratar el complemento; el panel lo explica. Es una limitación consciente del modelo actual.
 
 ---
@@ -133,7 +133,21 @@ Pruebas de base de datos incluidas en `tests/esquema.mjs`:
 - reserva con `p_barbero` guardada y conservada al mover;
 - lectura anónima de la tabla bloqueada y lectura pública del escaparate permitida.
 
-**No probado todavía:** migración aplicada en producción, despliegue de las edge functions, alta real del precio de 5 € en Stripe, subida real de imágenes al bucket, flujo de pago del complemento y renderizado SEO por rastreadores sociales. Todo eso requiere la autorización de despliegue.
+**No probado todavía:** el alta real del complemento con una suscripción de Stripe activa (no hay ninguna suscripción activa en la cuenta), el flujo de pago del complemento, la subida real de imágenes al bucket y el renderizado SEO por rastreadores sociales. La migración, las funciones, el precio y la web sí están desplegados y verificados.
+
+### Despliegue ejecutado y verificación en producción (1 dic 2026, 17:30–17:45)
+
+| Paso | Resultado |
+|---|---|
+| Stripe | Producto `JULEX Escaparate` y precio **5,00 EUR/mes**, impuesto **no incluido**; 0 suscripciones. Secreto `STRIPE_PRICE_ESCAPARATE` guardado. |
+| Migración `0049` | Aplicada en una sola transacción. 3 filas en `escaparates`; columna `citas.barbero_id`; firmas nuevas de reserva; trabajo `pg_cron` `limpiar-escaparate`. |
+| Funciones edge | `stripe-escaparate` y `stripe-webhook` desplegadas. Sin sesión: 401; webhook sin firma: 400. |
+| Web | CI en verde (`61fa2c2`, `93f2d5e`, `50d4f93`, `5751765`). `/local/:slug` y `/barbero/escaparate` publicados. |
+| Escaparate público | Probado con **Barbería Pablo** activada/publicada temporalmente: carga con datos reales de servicios, equipo, horarios y huecos. **Retirada** después (`escaparate_activo=false`, `publicado=false`). |
+| Panel del propietario | Verificado en producción con la sesión del dueño. Para un local sin suscripción Stripe (Barbería Pablo), el botón de alta queda desactivado y explica que hace falta tarjeta. |
+| Datos de prueba | Descripción y portada de la prueba borradas; los 3 locales quedan con `escaparate_activo=false` y `publicado=false`. |
+
+**Incidencia encontrada y corregida:** el service worker cacheaba el `index.html` de la SPA como si fuera un `.js` cuando un chunk aún no estaba desplegado, y la ruta quedaba en blanco. Se corrigió en `public/sw.js` (no cachear HTML para assets, `CACHE v32`, navegación con `cache: 'no-store'`) y `src/main.tsx` (recarga al cambiar el controlador). Commit `50d4f93`.
 
 ---
 
@@ -148,7 +162,7 @@ Pruebas de base de datos incluidas en `tests/esquema.mjs`:
 
 ## 10. Riesgos y límites
 
-1. **Despliegue pendiente:** la migración, las funciones y el precio de Stripe no están en producción. Hasta hacerlo, la landing no debe publicarse y el panel no puede contratar.
+1. **Sin suscripción activa:** el complemento está listo, pero no hay ninguna suscripción de Stripe en la cuenta. El alta real de Escaparate no se puede probar hasta que un local active la cuota principal con tarjeta. Los locales que pagan por transferencia ven el botón desactivado y el motivo.
 2. **SEO en SPA:** los metadatos se generan en cliente; los rastreadores que no ejecutan JS pueden no verlos. Aceptable para el piloto; para SEO fuerte, renderizado en servidor.
 3. **Heurística de competencia:** se compara el tipo de negocio y el nombre exacto de los servicios. Dos oficios distintos con servicios parecidos pueden colarse si el dueño no los bloquea; el interruptor de competencia y la lista de bloqueos son la válvula.
 4. **Ubicación:** sin coordenadas del local no hay anuncios; es deliberado para no inventar distancias. El dueño debe pulsar «Usar mi ubicación actual» estando en el local.
@@ -161,16 +175,16 @@ Pruebas de base de datos incluidas en `tests/esquema.mjs`:
 
 ---
 
-## 11. Activación (solo con autorización)
+## 11. Activación: hecha y pendiente
 
-1. Revisar esta rama y las capturas.
-2. Crear en Stripe el producto **JULEX Escaparate**, precio **5,00 EUR/mes recurrente, impuestos no incluidos**; copiar el `price_id`.
-3. Guardar `STRIPE_PRICE_ESCAPARATE` en los secretos de Supabase (o `config_secreta.stripe_price_escaparate`).
-4. Copia de seguridad de la base de datos y aplicar `0049_escaparate.sql` de forma controlada.
-5. Desplegar `stripe-escaparate` y volver a desplegar `stripe-webhook` (para que sincronice el nuevo ítem).
-6. Fusionar `escaparate` y desplegar el web.
-7. Probar con un local de pruebas: contratar, publicar, abrir `/local/<slug>`, ver la publicidad en una tarjeta, reservar desde una foto, comprobar la factura de Stripe, dar de baja y verificar que la página y el anuncio desaparecen y la configuración se conserva.
-8. Revisar las cláusulas legales y la política de copias antes de abrir a clientes reales.
+**Hecho:** precio de Stripe, secreto, migración, funciones y web desplegados; página pública y panel verificados en producción; datos de prueba retirados.
+
+**Pendiente para cerrar el piloto:**
+
+1. Que un local con **suscripción de Stripe activa** pulse «Activar por 5 €/mes + IVA». Probar la factura (5,00 € + 21 %), la publicación, la galería, una reserva desde una foto, la publicidad en una tarjeta y la baja. Sin esa suscripción no se puede probar el cobro real del complemento.
+2. Tener **dos locales publicados** con coordenadas para ver la recomendación real entre ellos; los tests de esquema ya cubren selección, distancia, categorías, bloqueos y competencia.
+3. Revisar las cláusulas legales añadidas.
+4. Mantener los bloqueos de la auditoría principal: copias/Pro y SMTP antes de abrir a clientes reales.
 
 **Rollback:** `supabase/revertir/0049_escaparate.sql` + restaurar las funciones de reserva de `0048` + quitar el ítem de Stripe y redesplegar el webhook anterior.
 
@@ -198,6 +212,15 @@ Capturas de la demo (datos ficticios, sin datos de clientes reales):
 ### Portada comercial
 ![Portada con Escaparate](evidencias/2026-12-01-escaparate/landing.png)
 
+### Verificación en producción
+Escaparate público de Barbería Pablo, activado temporalmente para la prueba y retirado después:
+
+![Escaparate en producción](evidencias/2026-12-01-escaparate/escaparate-produccion.png)
+
+Panel del propietario en producción, con el alta desactivada porque el local no tiene suscripción de Stripe:
+
+![Panel en producción](evidencias/2026-12-01-escaparate/mi-escaparate-produccion.png)
+
 ---
 
 ## 13. Archivos principales
@@ -222,8 +245,8 @@ Capturas de la demo (datos ficticios, sin datos de clientes reales):
 
 ## 14. Estado final
 
-**Implementación:** completa en la rama `escaparate`, con pruebas y previsualización.
+**Implementación:** completa, fusionada a `main` y desplegada.
 
-**Producción:** sin tocar. No se ha aplicado la migración, no se han desplegado funciones, no se ha creado el precio en Stripe y no se ha fusionado a `main`.
+**Producción:** migración `0049` aplicada; `stripe-escaparate` y `stripe-webhook` desplegadas; precio live de 5 €/mes + IVA creado; web publicada. Escaparate público y panel del propietario verificados. Los 3 locales existentes quedan sin publicar y sin complemento activo.
 
-**Para considerarlo listo:** autorización de despliegue, precio de Stripe, migración, funciones, prueba de extremo a extremo con un local real y revisión legal.
+**Para considerarlo cerrado:** una suscripción real que contrate el complemento, la prueba de cobro/factura/baja, dos locales publicados para ver la red y la revisión legal. Los bloqueos de copias/SMTP de la auditoría principal siguen vigentes.
