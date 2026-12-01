@@ -132,6 +132,14 @@ function nombreServicio(db: Db, servicioId: string | null | undefined): string {
   return db.servicios.find((s) => s.id === servicioId)?.nombre ?? 'tu cita';
 }
 
+/** «cada 3 semanas» o «cada 12 días», según su ritmo real. */
+function textoIntervalo(db: Db, cl: Cliente): string {
+  const media = intervaloMedio(db, cl);
+  if (!media || media < 1) return 'de vez en cuando';
+  if (media >= 14) return `cada ${Math.round(media / 7)} semanas`;
+  return `cada ${Math.round(media)} días`;
+}
+
 function clienteDe(db: Db, id: string): Cliente | undefined {
   return db.clientes.find((c) => c.id === id);
 }
@@ -250,8 +258,8 @@ export function resumenCompanero(
     sugerencias.push({
       id: `hueco-${c.id}`,
       tipo: 'hueco',
-      titulo: `Se ha liberado el ${etiquetaDia(new Date(c.inicio))} a las ${hora}.`,
-      texto: `Hay ${candidatos.length} ${candidatos.length === 1 ? 'cliente' : 'clientes'} a los que les encaja. Empieza por ${primerNombre(cl.nombre)}.`,
+      titulo: `Se ha liberado un hueco ${etiquetaDia(new Date(c.inicio))} a las ${hora}.`,
+      texto: `Hay ${candidatos.length} ${candidatos.length === 1 ? 'cliente al que le encaja' : 'clientes a los que les encaja'}. Empieza por ${primerNombre(cl.nombre)}.`,
       mensaje: `Hola, ${primerNombre(cl.nombre)}. Se ha liberado un hueco ${etiquetaDia(new Date(c.inicio))} a las ${hora} en ${local}. ¿Te guardo ese rato? Puedes verlo y pedirlo aquí: ${enlaceTarjeta(cl)}`,
       tipoMensaje: 'reactivacion',
       cliente: cl,
@@ -285,7 +293,7 @@ export function resumenCompanero(
       id: `reactivacion-${cl.id}`,
       tipo: 'reactivacion',
       titulo: `${primerNombre(cl.nombre)} lleva ${dias} días sin venir.`,
-      texto: `Antes venía cada ${Math.max(1, Math.round(intervaloMedio(db, cl) ?? 0))} semanas. Un mensaje suyo, sin descuentos, suele bastar.`,
+      texto: `Antes venía ${textoIntervalo(db, cl)}. Un mensaje suyo, sin descuentos, suele bastar.`,
       mensaje: `Hola, ${primerNombre(cl.nombre)}. Hace tiempo que no te vemos por ${local} y me acuerdo de ti. ¿Te guardo un hueco esta semana? Puedes pedirlo aquí: ${enlaceTarjeta(cl)}`,
       tipoMensaje: 'reactivacion',
       cliente: cl,

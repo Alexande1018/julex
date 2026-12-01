@@ -523,6 +523,15 @@ no sube con los llaveros. A partir de ahí, cada llavero que se pida cuesta **2 
 administrador ofrece lotes de 5 y de 10. Los tres números viven en `src/lib/precios.ts`, en la
 migración `0043_precios_25.sql` y en los precios de Stripe: se cambian juntos o no se cambian.
 
+**Compañero de trabajo.** El panel abre con un saludo y un resumen de lo que
+importa hoy: citas de mañana, huecos por cancelación con clientes a los que les encajan, clientes a
+los que ya toca volver, reseñas recién terminadas y cumpleaños. Cada sugerencia trae el mensaje
+escrito; se envía desde el WhatsApp del propio local con un enlace `wa.me`, sin API de Meta ni
+servicios externos. El compañero registra cada envío en `mensajes_log` con su motivo y, cuando toca,
+el hueco propuesto, y mide resultados con reglas explícitas: una recuperación exige que el cliente
+vuelva después; un hueco, que la cita se cree en ese mismo rato. Ventana de 30 días. La lógica vive
+en `src/lib/companero.ts`; el cumpleaños se guarda en `clientes.cumple`.
+
 **Suscripciones anteriores.** Las que nacieron con el precio viejo (1 € por llavero, 15-40 €/mes) no
 se cambian solas. `npm run migrar:suscripciones -- --precio price_…` enseña qué haría y
 `-- --aplicar` las deja en una unidad de 25 €/mes sin prorrateo, conservando el complemento de
