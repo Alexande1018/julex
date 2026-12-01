@@ -107,6 +107,7 @@ export default function MiEscaparate() {
   const [activo, setActivo] = useState(false);
   const [precioListo, setPrecioListo] = useState(false);
   const [suscripcion, setSuscripcion] = useState<string | null>(null);
+  const [mensajeComplemento, setMensajeComplemento] = useState('');
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
@@ -228,6 +229,7 @@ export default function MiEscaparate() {
         if (vivo && est) {
           setPrecioListo(Boolean(est.precio_listo));
           setSuscripcion(est.suscripcion ?? null);
+          setMensajeComplemento(String(est.mensaje ?? ''));
           if (typeof est.pagada === 'boolean') setActivo(est.pagada);
         }
       } catch {
@@ -551,7 +553,7 @@ export default function MiEscaparate() {
               <Btn
                 v="primary"
                 t="sm"
-                disabled={guardando || !precioListo}
+                disabled={guardando || !precioListo || !suscripcion}
                 onClick={() => void accionSuscripcion('activar')}
               >
                 {guardando ? 'Activando…' : 'Activar por 5 €/mes + IVA'}
@@ -559,6 +561,12 @@ export default function MiEscaparate() {
               {!precioListo && (
                 <span className="text-[11px] text-clay">
                   Falta el precio de Escaparate en Stripe; todavía no se puede contratar.
+                </span>
+              )}
+              {precioListo && !suscripcion && (
+                <span className="max-w-[42ch] text-[11px] leading-relaxed text-clay">
+                  {mensajeComplemento ||
+                    'Este local no tiene suscripción de Stripe. El complemento se cobra en la cuota con tarjeta; activa antes el cobro automático.'}
                 </span>
               )}
             </div>
