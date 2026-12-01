@@ -80,7 +80,7 @@ function AccesoReal({ next, admin = false }: { next: string; admin?: boolean }) 
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  const valido = email.includes('@') && password.length >= 6;
+  const valido = email.includes("@") && password.length >= 8;
 
   const enviar = async () => {
     if (!valido || enviando) return;
@@ -168,6 +168,17 @@ function AccesoReal({ next, admin = false }: { next: string; admin?: boolean }) 
           )}
         </Btn>
       </form>
+
+      {!admin && (
+        <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
+          <Link
+            to="/recuperar"
+            className="font-semibold text-ink-soft underline decoration-line underline-offset-4 hover:text-ink"
+          >
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </p>
+      )}
 
       <p className="mt-5 text-[10.5px] leading-relaxed text-faint">
         {admin ? (

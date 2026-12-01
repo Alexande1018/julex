@@ -3,9 +3,15 @@
 // Es la única pieza que habla con la base como servicio. Recibe los avisos,
 // verifica la firma y deja el estado en `suscripciones` y `barberias`:
 //
-//   checkout.session.completed  → cobra el alta y crea la suscripción
+//   checkout.session.completed  → marca el pago, crea la suscripción y el pedido
 //   customer.subscription.*     → estado, cantidad y fin de periodo
 //   invoice.paid / failed       → al día o impagada (y la escalera del local)
+//
+// Reglas de la auditoría:
+//   · el pago se marca antes de crear la suscripción: si algo falla, el
+//     local queda "pago recibido" y no se le ofrece pagar otra vez;
+//   · el pedido de llaveros nace aquí, nunca en el alta;
+//   · cada error queda en la tabla `errores` para poder verlo en el panel.
 
 import Stripe from 'npm:stripe@16.12.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -21,6 +27,18 @@ const admin = createClient(
 
 function fecha(ts: number | null | undefined): string | null {
   return ts ? new Date(ts * 1000).toISOString() : null;
+}
+
+async function registrarError(origen: string, mensaje: string, contexto: Record<string, unknown> = {}) {
+  try {
+    await admin.from('errores').insert({
+      origen,
+      mensaje: mensaje.slice(0, 500),
+      contexto,
+    });
+  } catch {
+    // La tabla puede no existir en una instalación antigua.
+  }
 }
 
 /** Deja el estado del local en función de la suscripción. */
@@ -55,6 +73,45 @@ async function precioRecepcion(): Promise<string> {
   return data?.valor ?? '';
 }
 
+async function marcarPago(barberiaId: string, sesionId: string | null, estado: string) {
+  await admin
+    .from('suscripciones')
+    .upsert({
+      barberia_id: barberiaId,
+      checkout_session_id: sesionId,
+      pago_estado: estado,
+      pago_recibido_en: estado === 'pagado' ? new Date().toISOString() : null,
+    }, { onConflict: 'barberia_id' });
+}
+
+/**
+ * El pedido físico nace solo cuando el pago está confirmado.
+ * Es idempotente: un reintento de Stripe no duplica el pedido.
+ */
+async function asegurarPedido(barberiaId: string) {
+  const { data: pedido } = await admin
+    .from('pedidos_llavero')
+    .select('id')
+    .eq('barberia_id', barberiaId)
+    .eq('origen', 'alta')
+    .maybeSingle();
+  if (pedido) return;
+
+  const { count } = await admin
+    .from('llaveros')
+    .select('id', { count: 'exact', head: true })
+    .eq('barberia_id', barberiaId)
+    .eq('lote', 'alta');
+
+  const cantidad = Math.max(10, count ?? 10);
+  await admin.from('pedidos_llavero').insert({
+    barberia_id: barberiaId,
+    cantidad,
+    nota: `Alta: ${cantidad} llaveros`,
+    origen: 'alta',
+  });
+}
+
 async function guardarSuscripcion(sus: any) {
   const barberiaId = sus.metadata?.barberia_id ?? null;
   if (!barberiaId) return;
@@ -81,7 +138,7 @@ async function guardarSuscripcion(sus: any) {
     cantidad: cantidad ?? 0,
     periodo_fin: fecha(fin),
     actualizado_en: new Date().toISOString(),
-  });
+  }, { onConflict: 'barberia_id' });
 
   // El complemento de recepción vive como un ítem de la misma suscripción.
   // Si está, se paga; si lo quitan (aquí o desde el panel de Stripe), se apaga.
@@ -110,22 +167,27 @@ async function crearSuscripcionDeAlta(sesion: any) {
   const barberiaId = sesion.metadata?.barberia_id;
   if (!barberiaId) return;
 
+  // El pago ya está recibido: si la creación de la suscripción falla,
+  // Stripe reintenta y la interfaz no ofrece pagar otra vez.
+  await marcarPago(barberiaId, sesion.id, 'pagado');
+
+  const { data: existente } = await admin
+    .from('suscripciones')
+    .select('stripe_subscription_id, estado')
+    .eq('barberia_id', barberiaId)
+    .maybeSingle();
+
+  if (existente?.stripe_subscription_id && existente.estado !== 'cancelada') {
+    await asegurarPedido(barberiaId);
+    return;
+  }
+
   const metodo = sesion.payment_intent
     ? (await stripe.paymentIntents.retrieve(sesion.payment_intent)).payment_method
     : null;
 
-  const cliente = sesion.customer as string;
-
-  // Si ya tenía una suscripción viva, no se duplica.
-  const { data: existente } = await admin
-    .from('suscripciones')
-    .select('stripe_subscription_id')
-    .eq('barberia_id', barberiaId)
-    .maybeSingle();
-  if (existente?.stripe_subscription_id) return;
-
   const sus = await stripe.subscriptions.create({
-    customer: cliente,
+    customer: sesion.customer as string,
     items: [
       {
         // Cuota plana de 25 €/mes: una sola unidad, no una por llavero.
@@ -141,6 +203,22 @@ async function crearSuscripcionDeAlta(sesion: any) {
   }, { idempotencyKey: `alta_${sesion.id}` });
 
   await guardarSuscripcion(sus);
+  await asegurarPedido(barberiaId);
+}
+
+async function barberiaDeFactura(factura: any): Promise<string | null> {
+  const directo = factura.subscription_details?.metadata?.barberia_id;
+  if (directo) return directo;
+
+  const subId = typeof factura.subscription === 'string' ? factura.subscription : null;
+  if (!subId) return null;
+
+  try {
+    const sub = await stripe.subscriptions.retrieve(subId);
+    return sub.metadata?.barberia_id ?? null;
+  } catch {
+    return null;
+  }
 }
 
 Deno.serve(async (req) => {
@@ -199,22 +277,36 @@ Deno.serve(async (req) => {
       }
       case 'invoice.paid': {
         const factura = evento.data.object as any;
-        const barberiaId = factura.subscription_details?.metadata?.barberia_id;
-        if (barberiaId) await estadoLocal(barberiaId, 'active');
+        const barberiaId = await barberiaDeFactura(factura);
+        if (barberiaId) {
+          await marcarPago(barberiaId, null, 'pagado');
+          const subId = typeof factura.subscription === 'string' ? factura.subscription : null;
+          if (subId) {
+            const sub = await stripe.subscriptions.retrieve(subId);
+            await guardarSuscripcion(sub);
+          } else {
+            await estadoLocal(barberiaId, 'active');
+          }
+        }
         break;
       }
       case 'invoice.payment_failed': {
         const factura = evento.data.object as any;
-        const barberiaId = factura.subscription_details?.metadata?.barberia_id;
-        if (barberiaId) await estadoLocal(barberiaId, 'past_due');
+        const barberiaId = await barberiaDeFactura(factura);
+        if (barberiaId) {
+          await marcarPago(barberiaId, null, 'fallido');
+          await estadoLocal(barberiaId, 'past_due');
+        }
         break;
       }
       default:
         break;
     }
   } catch (e) {
+    const mensaje = String((e as Error).message);
+    await registrarError('stripe-webhook', mensaje, { evento: evento.type, id: evento.id });
     // No se marca: Stripe lo reintentará.
-    return new Response(`error: ${(e as Error).message}`, { status: 500 });
+    return new Response(`error: ${mensaje}`, { status: 500 });
   }
 
   await admin.from('stripe_eventos').update({ procesado: true }).eq('id', evento.id);

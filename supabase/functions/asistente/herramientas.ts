@@ -442,6 +442,7 @@ export function crearHerramientas(contexto: Contexto): Herramienta[] {
           p_cita: cita.id,
           p_inicio: destino,
           p_pin: contexto.pin,
+          p_origen: 'asistente',
         });
         if (movimiento.error) return { error: movimiento.error.message };
 

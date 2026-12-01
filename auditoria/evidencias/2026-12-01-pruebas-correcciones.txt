@@ -1,0 +1,374 @@
+
+> julex@0.1.0 test
+> node tests/asistente.mjs && node tests/whatsapp.mjs && node tests/esquema.mjs
+
+  ok   Responde y recorta el texto
+  ok   Ejecuta la herramienta y sigue
+  ok   Una herramienta desconocida no se ejecuta
+  ok   Sin el campo requerido no se ejecuta
+  ok   Un campo no declarado se rechaza
+  ok   El bucle se corta a los turnos máximos
+  ok   Acepta argumentos válidos
+  ok   Rechaza una fecha con formato raro
+  ok   El prompt lleva el nombre del asistente
+  ok   Lleva servicios y precios
+  ok   Lleva horarios y descanso
+  ok   Lleva el contexto del cliente
+  ok   Lleva la regla de no inventar
+  ok   No habla de lo que se ha gastado
+  ok   Llama al endpoint correcto
+  ok   Manda sistema y modelo
+  ok   Manda las herramientas
+  ok   Lee la llamada
+  ok   Lee el consumo
+  ok   Un JSON roto no rompe la función
+  ok   Un 429 del proveedor se distingue — llm_429
+  ok   Normaliza acentos y mayúsculas
+  ok   Agrupa los huecos por día
+  ok   Hueco mostrado en hora local de invierno
+  ok   Sin confirmación no se reserva
+  ok   Un hueco que no está en la lista no se reserva
+  ok   Reserva con origen asistente y el token del cliente — {"p_slug":"barberia-paco","p_servicio":"s1","p_inicio":"2026-12-01T09:00:00.000Z","p_nombre":"","p_telefono":"","p_token":"tok","p_origen":"asistente","p_pin":null}
+  ok   Cancela la cita que coincide en el tiempo
+  ok   Si la hora no coincide, no cancela nada
+  ok   Mueve a un hueco libre
+  ok   Propone la ficha
+  ok   Deriva al barbero
+  ok   Un servicio que no existe se rechaza con la lista
+  ok   El mes empieza en Madrid, no en UTC — 2026-10-31T23:00:00.000Z
+  ok   Y respeta el horario de verano — 2026-06-30T22:00:00.000Z
+  ok   El coste del turno sale de los tokens — 0.0009
+  ok   Reserva 09:00 Madrid 2026-12-01
+  ok   Reserva 09:00 Madrid 2027-07-01
+
+38/38 comprobaciones correctas
+  ok   El HMAC coincide con el de Node
+  ok   Acepta la firma buena
+  ok   Rechaza la firma con otro secreto
+  ok   Rechaza un cuerpo cambiado
+  ok   Rechaza si no hay cabecera
+  ok   Rechaza si no hay secreto configurado
+  ok   Rechaza una firma recortada
+  ok   Un mensaje del sobre
+  ok   Saca el identificador de Meta
+  ok   Saca el teléfono que escribe
+  ok   Saca el texto
+  ok   Sabe a qué línea ha llegado
+  ok   Saca el nombre del perfil
+  ok   Lee el botón pulsado
+  ok   Y su texto, para el registro
+  ok   Un audio se reconoce y no se inventa texto
+  ok   Un sobre roto no revienta
+  ok   Un cambio vacío tampoco
+  ok   Normaliza con espacios y prefijo
+  ok   Normaliza el que manda Meta
+  ok   El de la ficha se queda igual
+  ok   Vacío se queda vacío
+  ok   Los tres formatos son el mismo cliente
+  ok   Se enseña en formato español
+  ok   A Meta se le manda con prefijo
+  ok   Venga como venga
+  ok   Y si ya lo trae, no se duplica
+  ok   Un texto larguísimo se recorta
+  ok   Un texto corto no se toca
+  ok   Con todo encendido hay doce herramientas — 12
+  ok   Está la lista de espera
+  ok   Están sellos y sugerencias
+  ok   Está el enlace por código
+  ok   Apagar la espera la quita
+  ok   Y no toca lo demás
+  ok   Sin reservar no hay ni huecos
+  ok   Pero siempre se puede llamar a una persona
+  ok   La ficha no se apaga: es del barbero
+  ok   definiciones() respeta los interruptores
+  ok   En prueba la reserva es creíble pero no escribe
+  ok   En prueba tampoco intenta cancelar
+  ok   En prueba el código es fijo y visible
+  ok   Sin ficha, sin nombre no se reserva
+  ok   Y no se llama a la base de datos a medias
+  ok   Con nombre, sí reserva
+  ok   La ficha nace con su nombre
+  ok   Y con el teléfono del canal, no con uno inventado
+  ok   Y sin token de llavero
+  ok   La cita se apunta con su origen
+  ok   Sin ficha no se propone ficha
+  ok   Se apunta y devuelve el puesto
+  ok   La espera va con el teléfono del canal
+  ok   Y con el servicio real, no con su nombre
+  ok   Y con la preferencia
+  ok   Sin oferta pendiente no se acepta nada
+  ok   Acepta el hueco ofrecido
+  ok   Y lo resuelve por su identificador, no por texto del modelo
+  ok   Con precios encendidos, el precio está
+  ok   Se llama por su nombre
+  ok   Habla con el tono elegido
+  ok   Sabe cuántos sellos le faltan
+  ok   Sabe que puede apuntar en la lista de espera
+  ok   Sin precios, el precio no aparece
+  ok   Y se dice por qué
+  ok   Sin lista de espera, no la ofrece
+  ok   Y no dice que no puede cancelar si sí puede
+  ok   Sin cancelar, lo dice y deriva
+  ok   Con un número nuevo lo dice claro
+  ok   Y no le atribuye sellos de otro
+  ok   Y le ofrece enlazar su ficha
+  ok   Si hay hueco ofrecido, lo tiene delante
+  ok   Y sabe con qué cerrarlo
+  ok   El saludo del dueño se usa tal cual la primera vez
+  ok   Y se le dice al modelo que no lo cambie
+  ok   En el segundo mensaje ya no se repite el saludo
+  ok   Sabe por qué canal habla
+  ok   Y en el llavero no lo menciona
+  ok   El saludo por defecto usa el nombre del asistente
+  ok   Rechaza dominios que solo terminan en facebook.com
+  ok   Exige HTTPS para la sesión de Meta
+  ok   Acepta el origen oficial de Meta
+  ok   Un origen falso no resuelve ni limpia el alta
+  ok   Une código primero y sesión después
+  ok   Limpia el listener después del éxito
+  ok   Une sesión primero y código después
+  ok   Cancelación de Meta rechaza y limpia el alta
+  ok   Salir de recepción cancela el alta en curso
+  ok   No conecta una sesión sin número de teléfono
+
+88/88 comprobaciones del canal de WhatsApp
+  ok   Migración aplicada: 0001_esquema_inicial.sql
+  ok   Migración aplicada: 0002_alta_local.sql
+  ok   Migración aplicada: 0003_mostrador.sql
+  ok   Migración aplicada: 0004_cara_publica.sql
+  ok   Migración aplicada: 0005_disponibilidad.sql
+  ok   Migración aplicada: 0006_sillas.sql
+  ok   Migración aplicada: 0007_admin.sql
+  ok   Migración aplicada: 0008_cuentas.sql
+  ok   Migración aplicada: 0009_automatico.sql
+  ok   Migración aplicada: 0010_pin_tarjeta.sql
+  ok   Migración aplicada: 0011_llavero_tarjeta.sql
+  ok   Migración aplicada: 0012_tipo_negocio.sql
+  ok   Migración aplicada: 0013_cumplimiento.sql
+  ok   Migración aplicada: 0014_cobro.sql
+  ok   Migración aplicada: 0015_tope_cuota.sql
+  ok   Migración aplicada: 0016_peticiones.sql
+  ok   Migración aplicada: 0017_suscripciones_pedidos.sql
+  ok   Migración aplicada: 0018_alta_publica.sql
+  ok   Migración aplicada: 0019_admin_envio.sql
+  ok   Migración aplicada: 0020_llavero_extra.sql
+  ok   Migración aplicada: 0021_admin_lectura.sql
+  ok   Migración aplicada: 0022_aviso_alta.sql
+  ok   Migración aplicada: 0023_resenas.sql
+  ok   Migración aplicada: 0024_asistente.sql
+  ok   Migración aplicada: 0025_asistente_funciones.sql
+  ok   Migración aplicada: 0026_asistente_huecos.sql
+  ok   Migración aplicada: 0027_huecos_zona.sql
+  ok   Migración aplicada: 0028_asistente_topes.sql
+  ok   Migración aplicada: 0029_stripe_eventos.sql
+  ok   Migración aplicada: 0030_pin_cerrojo.sql
+  ok   Migración aplicada: 0031_whatsapp.sql
+  ok   Migración aplicada: 0032_whatsapp_funciones.sql
+  ok   Migración aplicada: 0033_whatsapp_conversacion.sql
+  ok   Migración aplicada: 0034_recomendaciones.sql
+  ok   Migración aplicada: 0035_aprobaciones.sql
+  ok   Migración aplicada: 0036_cron_whatsapp.sql
+  ok   Migración aplicada: 0037_whatsapp_cobro.sql
+  ok   Migración aplicada: 0038_recepcion_requisitos.sql
+  ok   Migración aplicada: 0039_recepcion_cobro.sql
+  ok   Migración aplicada: 0040_horario_editable.sql
+  ok   Migración aplicada: 0041_tipos_negocio.sql
+  ok   Migración aplicada: 0042_spa_y_taller.sql
+  ok   Migración aplicada: 0043_precios_25.sql
+  ok   Migración aplicada: 0044_recepcion_diez.sql
+  ok   Migración aplicada: 0045_auditoria.sql
+  ok   Migración aplicada: 0046_companero.sql
+  ok   Migración aplicada: 0047_resena_una_hora.sql
+  ok   Migración aplicada: 0048_endurecer_produccion.sql
+  ok   Están las tablas del modelo — 41 tablas
+  ok   Existe la función mi_barberia()
+  ok   Existe la función crear_local()
+  ok   Existe la función atender_cola()
+  ok   Existe la función aplicar_recompensa()
+  ok   Existe la función local_publico()
+  ok   Existe la función ficha_publica()
+  ok   Existe la función solicitar_cita()
+  ok   Existe la función guardar_horario()
+  ok   Todas las tablas tienen RLS
+  ok   crear_local() devuelve el local
+  ok   El alta deja el local listo — {"servicios":3,"horarios":7,"barberos":1}
+  ok   Un usuario no puede tener dos locales
+  ok   El cliente nace con token público
+  ok   Un llavero activo sin cliente es rechazado
+  ok   Con cliente sí se vincula
+  ok   atender_cola() cuenta el corte — {"cortesTotales":1,"recompensaGanada":false,"servicio":"Corte","precio":15}
+  ok   Cerrar el servicio programa la reseña para una hora después — {"estado":"pendiente","a_una_hora":true}
+  ok   La visita deja rastro completo — {"visitas":1,"movs":1,"atendidas":1}
+  ok   No se puede cerrar dos veces el mismo servicio
+  ok   ficha_publica() devuelve la tarjeta — {"nombre":"Cliente Uno","codigo":"P-0001","telefono":"600000000","preferencias":"","creado_en":"2026-12-01T15:13:05.63+00:00"}
+  ok   Un token inventado no devuelve nada
+  ok   solicitar_cita() crea la cita
+  ok   Numera al cliente nuevo — P-0002
+  ok   Con un corte todavía no hay recompensa
+  ok   Al llegar a la meta salta la recompensa — {"cortesTotales":2,"recompensaGanada":true,"servicio":"Corte","precio":15}
+  ok   La recompensa queda disponible
+  ok   El histórico de fidelización cuadra — {"corte":2,"recompensa_ganada":1}
+  ok   La ficha suma lo gastado — 30
+  ok   La ficha trae los datos que el cliente puede editar — {"datos":true,"avisos":false,"marketing":false,"fidelidad":false,"preferencias":false,"promociones":false}
+  ok   El cliente cancela su cita con margen
+  ok   La cita queda cancelada
+  ok   Con menos de dos horas no se cancela sola
+  ok   No se puede cancelar una cita ajena o inexistente
+  ok   El cliente puede editar sus datos
+  ok   Cambian teléfono, preferencias y avisos; el consentimiento de datos no — {"telefono":"699888777","preferencias":"Prefiere los viernes","cons_avisos":true,"cons_marketing":false,"cons_datos":true}
+  ok   La baja apaga los consentimientos opcionales
+  ok   La baja queda registrada para el local
+  ok   El día devuelve huecos libres — 18 huecos
+  ok   Se puede reservar un hueco libre
+  ok   El hueco reservado desaparece de la lista — 10:00
+  ok   Dos reservas en el mismo hueco: la segunda se rechaza
+  ok   Con dos sillas activas la capacidad sube a 2
+  ok   La segunda silla vuelve a abrir el hueco ocupado — 10:00
+  ok   La reserva se queda con una silla concreta
+  ok   Con las dos sillas ocupadas, la tercera se rechaza
+  ok   Un bloqueo de agenda quita el hueco — 10:30
+  ok   La ficha trae los servicios para reservar
+  ok   Canjear no borra el historial — {"aplicadas":1,"canjes":1,"visitas":2}
+  ok   Sin PIN, la tarjeta se abre con el enlace
+  ok   Se rechaza un PIN de menos de cuatro cifras
+  ok   pin_poner() guarda el PIN
+  ok   Con PIN, el enlace solo no devuelve ningún dato
+  ok   El PIN se guarda cifrado, nunca en claro
+  ok   Un PIN equivocado no abre la tarjeta
+  ok   El PIN correcto abre la tarjeta
+  ok   Editar los datos exige el PIN
+  ok   Cinco fallos bloquean la tarjeta, aun con el PIN bueno
+  ok   El barbero ve que la tarjeta está protegida
+  ok   Y puede quitar el PIN; la tarjeta vuelve a abrirse con el enlace
+  ok   Otro local no puede tocar el PIN de esta tarjeta
+  ok   El llavero devuelve el token público de su cliente
+  ok   Un llavero en blanco no devuelve tarjeta
+  ok   Un llavero retirado ya no abre ninguna tarjeta
+  ok   Un token inventado no devuelve nada
+  ok   El público anónimo puede llamarla
+  ok   Sin decir el tipo, el local nace barbería
+  ok   El local nace con el tipo elegido
+  ok   Y su primer puesto se llama Mesa — Mesa 1
+  ok   Los servicios de partida son los del sector — Manicura · Pedicura · Semipermanente
+  ok   El administrador cambia el tipo de un local
+  ok   El tipo sale en el local público
+  ok   El enum tiene los once oficios — 11
+  ok   El oficio barberia nace con su puesto y sus tres servicios — Silla 1 · Corte · Corte + barba · Niño
+  ok   El oficio peluqueria nace con su puesto y sus tres servicios — Puesto 1 · Corte · Color · Peinado
+  ok   El oficio unas nace con su puesto y sus tres servicios — Mesa 1 · Manicura · Pedicura · Semipermanente
+  ok   El oficio tatuaje nace con su puesto y sus tres servicios — Estación 1 · Sesión pequeña · Sesión media · Retoque
+  ok   El oficio estetica nace con su puesto y sus tres servicios — Cabina 1 · Limpieza facial · Cejas · Cera
+  ok   El oficio depilacion nace con su puesto y sus tres servicios — Cabina 1 · Zona pequeña · Zona media · Zona completa
+  ok   El oficio canina nace con su puesto y sus tres servicios — Mesa 1 · Baño · Corte · Baño y corte
+  ok   El oficio spa nace con su puesto y sus tres servicios — Camilla 1 · Masaje relajante · Descontracturante · Piedras calientes
+  ok   El oficio auto nace con su puesto y sus tres servicios — Bahía 1 · Lavado · Lavado + aspirado · Detailing
+  ok   El oficio taller nace con su puesto y sus tres servicios — Box 1 · Cambio de aceite · Revisión · Frenos
+  ok   El oficio otro nace con su puesto y sus tres servicios — Puesto 1 · Servicio básico · Servicio completo · Extra
+  ok   El cliente puede pedir la baja
+  ok   Pedirla dos veces no duplica la solicitud
+  ok   El local resuelve la solicitud
+  ok   Anonimizar borra los datos personales — {"nombre":"Cliente dado de baja","telefono":"","preferencias":"","privacidad":"anonimizado","cons_fidelidad":false}
+  ok   Y retira el llavero
+  ok   La tarjeta de un cliente dado de baja ya no existe
+  ok   Y el llavero ya no lleva a ninguna tarjeta
+  ok   Tres días tarde: aviso, todo sigue
+  ok   Diez días: solo lectura
+  ok   En solo lectura el local no puede escribir — local_en_solo_lectura
+  ok   En solo lectura el llavero del cliente sigue abriendo su tarjeta
+  ok   En solo lectura el cliente sí puede reservar
+  ok   Veinte días: el local se suspende
+  ok   Y sus llaveros dejan de abrir tarjetas
+  ok   La cuenta sigue abierta para poder pagar
+  ok   Un local suspendido ya no acepta reservas
+  ok   El administrador marca el mes pagado
+  ok   Y el local vuelve: cuenta abierta, llaveros vivos — {"estado_cobro":"al_dia","activo":true,"suspendido":false,"banned_until":null}
+  ok   El mismo llavero abre otra vez, sin reasignarlo
+  ok   Cuarenta llaveros activos
+  ok   Con 40 llaveros, 30 pasan de los 10 incluidos: 60 € de material — {"n":30,"s":"60.00"}
+  ok   De los 42 llaveros, 32 pasan de los 10 incluidos y se apuntan a 2 € — {"n":32,"s":"64.00"}
+  ok   Un llavero se cobra una sola vez, aunque se reactive
+  ok   El material se marca como cobrado
+  ok   El local pide la baja del llavero
+  ok   Pedirla dos veces no duplica la petición
+  ok   Solo el administrador resuelve la petición
+  ok   El administrador la resuelve
+  ok   Y el llavero queda retirado
+  ok   La petición queda cerrada
+  ok   Los 10 primeros llaveros no se cobran; del 11 al 20, 2 € cada uno — {"n":10,"s":"20.00"}
+  ok   Cuota 25 €/mes, 10 incluidos y 2 € por llavero extra — {"c":"25","i":10,"p":"2"}
+  ok   Un pedido de 4 llaveros se rechaza
+  ok   Pedir 5 llaveros: 10 € una sola vez y la cuota sigue en 25 € — {"id":"38a6d0d4-6cf0-445e-b962-542ce2c8b808","cantidad":5,"activos":1,"cuota":25,"extras":5,"importe_extra":10}
+  ok   El alta no abre pedido de envío antes de pagar — []
+  ok   Y crea los 20 llaveros del alta
+  ok   Al pagar se abre el pedido de envío — {"cantidad":20,"estado":"pedido","origen":"alta"}
+  ok   Los llaveros del alta que pasan de 10 se cobran una vez a 2 € — {"n":10,"s":"20.00"}
+  ok   El aviso se cierra al marcarlo enviado
+  ok   El asistente abre con el saludo normal — normal
+  ok   Cuenta los sellos con la meta del local — {"en_ciclo":1,"meta":2,"faltan":1,"disponibles":0}
+  ok   Con cita próxima, el saludo es el de la cita — cita
+  ok   La propuesta nace pendiente
+  ok   Proponer no escribe en la ficha del cliente
+  ok   Una segunda propuesta reescribe la pendiente, no acumula
+  ok   Otro local no puede aceptar la propuesta
+  ok   El barbero acepta y la ficha se actualiza — {"como_corta":"Maquinilla 2","preferencias":""}
+  ok   El campo vacío no borra lo que ya había — {"como_corta":"Maquinilla 2","preferencias":"Le gusta hablar poco"}
+  ok   Descartar deja la ficha como estaba
+  ok   Mover cancela la vieja y crea la nueva con origen web — {"origen":"web","estado":"confirmada"}
+  ok   No se puede mover a un hueco sin sillón libre
+  ok   No se mueve una cita con menos de dos horas
+  ok   huecos_asistente() devuelve instantes — 20
+  ok   Los instantes caen en el horario del local — 10h
+  ok   Con el hueco ocupado, deja de ofrecerse
+  ok   mis_citas() devuelve las citas vivas con su servicio — 6
+  ok   Con el local suspendido, el recuadro no atiende
+  ok   El barbero puede apagar el recuadro
+  ok   El nombre del asistente lo pone el local
+  ok   El consumo del mes se cuenta — {"conversaciones":1,"limite":300,"porcentaje":0}
+  ok   La limpieza borra las conversaciones de más de 90 días
+  ok   Los contadores de mensajes suman los turnos — {"m24":2,"mmes":2,"mhoy":2}
+  ok   El turno suma tokens y coste, no los sobrescribe — {"tokens_entrada":200,"tokens_salida":100,"coste":"0.000240"}
+  ok   Un evento repetido de Stripe se rechaza
+  ok   Con PIN, el recuadro no saluda por su nombre
+  ok   Con el PIN correcto, sí
+  ok   El teléfono se normaliza a nueve dígitos
+  ok   Un número sin vínculo entra como cliente nuevo
+  ok   Si el número está en una ficha, se vincula solo
+  ok   Y a partir de ahí el agente sabe quién es
+  ok   Con el canal apagado, no contesta
+  ok   El reintento del webhook no se procesa dos veces
+  ok   El código que se manda tiene seis cifras
+  ok   Un código que no es, no vale
+  ok   Un código válido se acepta
+  ok   Se apunta en la lista de espera
+  ok   Al cancelar, el hueco se ofrece a quien espera
+  ok   El cliente ve el hueco que le han ofrecido
+  ok   Y lo puede aceptar
+  ok   Se reclama el recordatorio de la cita de mañana
+  ok   Y no se reclama dos veces
+  ok   Un envío fallido queda registrado como fallo
+  ok   El dueño aprueba su propia cita
+  ok   Aprobar confirma la cita
+  ok   El panel enseña la línea
+  ok   Y sus métricas con los topes del mes
+  ok   Y la lista de espera
+  ok   Y nadie de fuera puede verlo
+  ok   Sin el complemento pagado, no se puede activar la recepción
+  ok   Al pagarlo, queda marcado
+  ok   Pero sigue sin poder: le faltan llaveros (mínimo 10) — 10
+  ok   Al suspenderse el local, la línea se pausa — {"estado":"pausa","ultimo_error":"local_suspendido"}
+  ok   Y no contesta a los clientes
+  ok   Un local suspendido no manda recordatorios — []
+  ok   Al pagar, la línea vuelve sola
+  ok   Desconectar apaga el canal
+  ok   guardar_horario() deja solo los días abiertos — 6 días
+  ok   Y guarda el descanso de cada día
+  ok   Un horario inválido se rechaza y no borra el bueno
+  ok   El descanso tiene que caber dentro del horario
+  ok   Un día cerrado no ofrece huecos
+  ok   Un usuario normal ya no puede crear locales con crear_local
+  ok   Un local nuevo nace pendiente y con fecha de pago — {"estado_cobro":"pendiente","proximo_pago":"2026-11-30T00:00:00.000Z"}
+  ok   Una reserva en el pasado se rechaza
+  ok   Una reserva a las 03:00 se rechaza por horario
+  ok   crear_cita() crea una cita manual con validación
+
+238/238 comprobaciones correctas

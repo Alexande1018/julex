@@ -103,6 +103,8 @@ export interface LocalPublico {
   telefono: string;
   logo: string | null;
   fidelidadMeta: number;
+  /** Zona horaria IANA del local. */
+  zona: string;
   servicios: ServicioPublico[];
 }
 
@@ -461,7 +463,12 @@ export async function quitarPinComoBarbero(clienteId: string): Promise<boolean> 
 /* ------------------------------------------------------------------ */
 
 function localDesdeFicha(f: FichaPublica): LocalPublico {
-  return { ...f.local, id: '', servicios: f.servicios };
+  return {
+    ...f.local,
+    zona: (f.local as LocalPublico).zona ?? 'Europe/Madrid',
+    id: '',
+    servicios: f.servicios,
+  };
 }
 
 export async function cargarLocal(slug: string): Promise<LocalPublico | null> {
@@ -481,6 +488,7 @@ export async function cargarLocal(slug: string): Promise<LocalPublico | null> {
       tipo: b.tipo,
       domicilioLegal: b.domicilioLegal,
       correoLegal: b.correoLegal,
+      zona: b.zona ?? 'Europe/Madrid',
       servicios: db.servicios
         .filter((s) => s.barberiaId === b.id && s.activo)
         .map((s) => ({ id: s.id, nombre: s.nombre, precio: s.precio, minutos: s.minutos })),
@@ -504,6 +512,7 @@ export async function cargarLocal(slug: string): Promise<LocalPublico | null> {
     tipo: String(r.tipo ?? 'barberia') as TipoNegocio,
     domicilioLegal: String(r.domicilio_legal ?? ''),
     correoLegal: String(r.correo_legal ?? ''),
+    zona: String(r.zona ?? 'Europe/Madrid') || 'Europe/Madrid',
     servicios: (r.servicios ?? []).map((x: Record<string, any>) => ({
       id: String(x.id),
       nombre: String(x.nombre),
@@ -575,6 +584,7 @@ export async function huecosPublicos(
   slug: string,
   dia: Date,
   minutos: number,
+  zona = 'Europe/Madrid',
 ): Promise<string[]> {
   if (!haySupabase) return huecosLocales(slug, dia, minutos);
 
@@ -587,6 +597,7 @@ export async function huecosPublicos(
     p_dia: fecha,
     p_minutos: minutos,
     p_paso: 30,
+    p_zona: zona,
   });
   if (error) throw new Error(error.message);
   return Array.isArray(data) ? (data as string[]) : [];
@@ -619,6 +630,18 @@ export async function pedirCita(input: {
       }
       if (error.message.includes('tarjeta_protegida')) {
         throw new Error('Esa tarjeta pide un PIN. Ábrela desde su enlace y reserva desde ahí.');
+      }
+      if (error.message.includes('fuera_de_horario')) {
+        throw new Error('Esa hora queda fuera del horario del local.');
+      }
+      if (error.message.includes('en_descanso')) {
+        throw new Error('Esa hora cae en el descanso del local.');
+      }
+      if (error.message.includes('hora_pasada')) {
+        throw new Error('Esa hora ya ha pasado. Elige otra, por favor.');
+      }
+      if (error.message.includes('demasiadas_peticiones')) {
+        throw new Error('Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.');
       }
       throw new Error(error.message);
     }

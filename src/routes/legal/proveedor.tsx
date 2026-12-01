@@ -186,20 +186,36 @@ export function Privacidad() {
               <strong>Cloudflare</strong> (alojamiento de la web y red de distribución), con presencia
               global.
             </>,
+            <>
+              <strong>Stripe</strong> (Stripe Payments Europe, Ltd., Irlanda): pagos, facturación y
+              gestión de la suscripción. La tarjeta la trata Stripe; JULEX no la guarda.
+            </>,
+            <>
+              <strong>Meta Platforms Ireland Ltd.</strong> (WhatsApp Business Platform): solo si el
+              local activa el canal de WhatsApp; trata números de teléfono y mensajes.
+            </>,
+            <>
+              <strong>DeepSeek</strong> (proveedor del modelo de lenguaje del asistente): solo si el
+              local usa el asistente; trata el texto de la conversación. Puede implicar acceso fuera
+              del Espacio Económico Europeo.
+            </>,
           ]}
         />
         <p>
           No se venden datos ni se ceden a terceros con fines publicitarios. Además de esos
           proveedores, solo se comunican datos cuando lo exige la ley o una autoridad competente.
+          Los proveedores de WhatsApp y del asistente solo intervienen si el local activa esas
+          funciones.
         </p>
       </Seccion>
 
       <Seccion titulo="Transferencias internacionales">
         <p>
-          El tratamiento principal está en la Unión Europea. Algunos proveedores son sociedades
-          estadounidenses y pueden realizar accesos o tratamientos fuera del Espacio Económico
-          Europeo, amparados en las garantías de sus contratos de encargo y en las cláusulas
-          contractuales tipo. Puedes pedir información sobre esas garantías en el correo de contacto.
+          El tratamiento principal está en la Unión Europea. Algunos proveedores están fuera del
+          Espacio Económico Europeo (Stripe y Meta en Estados Unidos/Irlanda; DeepSeek en China) y
+          pueden realizar accesos o tratamientos fuera del EEE, amparados en las garantías de sus
+          contratos de encargo y en las cláusulas contractuales tipo cuando corresponda. Puedes pedir
+          información sobre esas garantías en el correo de contacto.
         </p>
       </Seccion>
 

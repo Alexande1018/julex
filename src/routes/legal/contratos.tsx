@@ -58,9 +58,10 @@ export function Condiciones() {
           {(60 - LLAVEROS_INCLUIDOS) * PRECIO_LLAVERO} € una sola vez.
         </p>
         <p>
-          Los importes se facturan con el IVA que corresponda. La cuota se devenga por meses completos
-          naturales y no se prorratea por días. La primera mensualidad se paga al contratar y cubre el
-          primer mes: la siguiente factura de cuota es la del mes siguiente.
+          Los importes se facturan con el IVA que corresponda. Para emitir la factura, el negocio
+          facilita su NIF/CIF y su dirección fiscal. La cuota se devenga por periodos de 30 días desde
+          el alta y no se prorratea por días. La primera mensualidad se paga al contratar y cubre el
+          primer periodo: la siguiente factura de cuota es la del periodo siguiente.
         </p>
         <p>
           Un llavero retirado no se recicla y no descuenta de la cuota. Un llavero extra se cobra una
@@ -70,9 +71,9 @@ export function Condiciones() {
 
       <Seccion titulo="Duración, renovación y baja">
         <p>
-          El contrato dura mientras el servicio esté activo y se renueva por meses. No hay
-          permanencia. Puedes darte de baja escribiendo a {CONTACTO}; la baja surte efecto al final del
-          mes en curso, salvo que pidas el cierre inmediato.
+          El contrato dura mientras el servicio esté activo y se renueva cada 30 días. No hay
+          permanencia. Puedes darte de baja escribiendo a {CONTACTO} o desde el portal de suscripción;
+          la baja surte efecto al final del periodo ya pagado, salvo que pidas el cierre inmediato.
         </p>
         <p>
           JULEX puede suspender el servicio por impago, avisando antes, y resolver el contrato por
@@ -80,11 +81,11 @@ export function Condiciones() {
           atender responsabilidades y luego se borran o se devuelven.
         </p>
         <p>
-          Si la cuota no se paga, el servicio pasa por tres avisos antes de cortarse: el día del
-          vencimiento se avisa y todo sigue; entre el octavo y el decimoquinto día el local queda en
-          solo lectura (puede consultar, no crear ni editar), aunque sus clientes pueden seguir
-          reservando y usando su tarjeta; a partir del decimoquinto día se suspende el acceso, se
-          ocultan sus páginas públicas y sus llaveros dejan de abrir. Al regularizar el pago se
+          Si la cuota no se paga, el panel muestra el aviso desde el vencimiento y todo sigue; entre
+          el octavo y el decimoquinto día el local queda en solo lectura (puede consultar, no crear
+          ni editar), aunque sus clientes pueden seguir reservando y usando su tarjeta; a partir del
+          decimoquinto día se suspende la escritura, se ocultan sus páginas públicas y sus llaveros
+          dejan de abrir. El negocio puede seguir entrando para regularizar el pago. Al pagar se
           reactiva todo, llaveros incluidos, sin volver a grabarlos.
         </p>
       </Seccion>
@@ -134,9 +135,9 @@ export function Condiciones() {
           <Link to="/encargo-tratamiento" className="underline decoration-line underline-offset-2">
             acuerdo de encargo
           </Link>
-          . El negocio puede pedir una copia completa de sus datos a JULEX en cualquier momento; se
-          entrega en un archivo JSON. Al terminar, se devuelven o se borran en el plazo acordado, salvo lo
-          que la ley obligue a conservar.
+          . El negocio puede descargar una copia completa de sus datos desde Ajustes → Datos en
+          formato JSON, o pedírsela a JULEX en cualquier momento. Al terminar, se devuelven o se
+          borran en el plazo acordado, salvo lo que la ley obligue a conservar.
         </p>
       </Seccion>
 
@@ -225,7 +226,9 @@ export function Encargo() {
       <Seccion titulo="Subencargados y transferencias">
         <p>
           Subencargados actuales: <strong>Supabase</strong> (base de datos y autenticación, región de
-          Fráncfort) y <strong>Cloudflare</strong> (alojamiento y red de distribución). Se avisará de
+          Fráncfort), <strong>Cloudflare</strong> (alojamiento y red de distribución),
+          <strong>Stripe</strong> (pagos y facturación), <strong>Meta</strong> (WhatsApp, solo si se
+          activa) y <strong>DeepSeek</strong> (modelo del asistente, solo si se usa). Se avisará de
           cualquier cambio con antelación. Algunos tratamientos pueden implicar accesos fuera del
           Espacio Económico Europeo, amparados en las garantías de sus contratos.
         </p>

@@ -7,6 +7,7 @@ import { Logotipo } from './Logotipo';
 import { Salir } from './Salir';
 import { vocabulario } from '../lib/vocabulario';
 import { useRefresco } from '../lib/refresco';
+import { useDb } from '../lib/store';
 
 function fechaCorta(iso: string): string {
   const d = new Date(`${iso}T12:00:00`);
@@ -23,16 +24,19 @@ export function Shell({
   children: React.ReactNode;
 }) {
   const navigate = useNavigate();
+  const db = useDb();
   const [scrolled, setScrolled] = useState(false);
   const v = vocabulario(barberia.tipo);
   useRefresco();
 
+  const yo = db.barberos.find((b) => b.id === db.sesion?.barberoId);
+  const esDueno = !yo || yo.rol === 'dueno';
   const NAV = [
     { to: '/barbero/cola', label: v.navCola, Icon: ListOrdered },
     { to: '/barbero/agenda', label: 'Agenda', Icon: Calendar },
     { to: '/barbero/clientes', label: 'Clientes', Icon: Users },
     { to: '/barbero/panel', label: 'Panel', Icon: BarChart3 },
-    { to: '/barbero/ajustes', label: 'Ajustes', Icon: Settings },
+    ...(esDueno ? [{ to: '/barbero/ajustes', label: 'Ajustes', Icon: Settings }] : []),
   ];
 
   useEffect(() => {
@@ -91,23 +95,28 @@ export function Shell({
       </header>
 
       <main className="mx-auto w-full max-w-2xl px-4 pb-28 pt-1 lg:max-w-4xl lg:pb-14">
-        {(barberia.estadoCobro === 'pendiente' || barberia.estadoCobro === 'lectura') && (
+        {(barberia.estadoCobro === 'pendiente' ||
+          barberia.estadoCobro === 'lectura' ||
+          barberia.estadoCobro === 'suspendido') && (
           <div
             className={cn(
               'mb-3 mt-2 flex items-start gap-2 rounded-[3px] border px-3 py-2.5',
-              barberia.estadoCobro === 'lectura'
+              barberia.estadoCobro === 'lectura' || barberia.estadoCobro === 'suspendido'
                 ? 'border-clay/50 bg-clay/8'
                 : 'border-line bg-paper',
             )}
           >
             <span className="mt-[3px] size-1.5 shrink-0 rounded-full bg-clay" />
             <p className="text-[11.5px] leading-relaxed text-ink-soft">
-              {barberia.estadoCobro === 'lectura' ? (
+              {barberia.estadoCobro === 'lectura' || barberia.estadoCobro === 'suspendido' ? (
                 <>
-                  <strong className="font-semibold text-ink">Solo lectura.</strong> La cuota está
-                  pendiente desde el{' '}
+                  <strong className="font-semibold text-ink">
+                    {barberia.estadoCobro === 'suspendido' ? 'Cuenta suspendida.' : 'Solo lectura.'}
+                  </strong>{' '}
+                  La cuota está pendiente desde el{' '}
                   {barberia.proximoPago ? fechaCorta(barberia.proximoPago) : 'vencimiento'}. Puedes
-                  consultar tus clientes y tu agenda, pero no crear ni editar hasta regularizarlo.
+                  consultar tus datos y regularizar el pago en Ajustes; no puedes crear ni editar
+                  hasta hacerlo.
                 </>
               ) : (
                 <>

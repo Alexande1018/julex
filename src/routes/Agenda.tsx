@@ -15,6 +15,7 @@ import {
   sillasDe,
 } from '../lib/derive';
 import { addDays, etiquetaDia, fmtDuracion, fmtEuros, fmtHora } from '../lib/format';
+import { instanteEnZona } from '../lib/zona';
 import { Shell } from '../components/Shell';
 import {
   Btn,
@@ -261,9 +262,7 @@ export default function Agenda() {
         servicios={servicios}
         clientes={db.clientes.filter((c) => c.barberiaId === barberia.id)}
         onCrear={(clienteId, servicioId, hora) => {
-          const [h, m] = hora.split(':').map(Number);
-          const inicio = new Date(dia);
-          inicio.setHours(h, m, 0, 0);
+          const inicio = instanteEnZona(dia, hora, barberia.zona);
           crearCita({ clienteId, servicioId, inicio: inicio.toISOString(), origen: 'manual' });
           setNueva(false);
           toast('Cita creada', 'ok');

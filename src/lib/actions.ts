@@ -633,6 +633,12 @@ export async function actualizarBarberia(patch: Partial<Db['barberias'][number]>
     if (patch.tipo !== undefined) fila.tipo = patch.tipo;
     if (patch.domicilioLegal !== undefined) fila.domicilio_legal = patch.domicilioLegal;
     if (patch.correoLegal !== undefined) fila.correo_legal = patch.correoLegal;
+    if (patch.nif !== undefined) fila.nif = patch.nif;
+    if (patch.razonSocial !== undefined) fila.razon_social = patch.razonSocial;
+    if (patch.direccionFiscal !== undefined) fila.direccion_fiscal = patch.direccionFiscal;
+    if (patch.cpFiscal !== undefined) fila.cp_fiscal = patch.cpFiscal;
+    if (patch.ciudadFiscal !== undefined) fila.ciudad_fiscal = patch.ciudadFiscal;
+    if (patch.zona !== undefined) fila.zona = patch.zona;
     if (patch.googleResenaUrl !== undefined) fila.google_resena_url = patch.googleResenaUrl;
     if (patch.logo !== undefined) fila.logo_url = patch.logo;
     if ((await intentar(() => repo.actualizarLocal(fila), 'guardar el local')) !== null) await refrescar();

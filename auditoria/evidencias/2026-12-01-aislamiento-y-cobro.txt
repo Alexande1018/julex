@@ -1,0 +1,13 @@
+A ve clientes: 1 llaveros: 1
+B ve clientes: 0 llaveros: 0
+B intenta editar cliente de A -> filas: 0
+B inserta cita en A -> 0
+A ve la ficha (nombre): Cliente A
+
+== BYPASS: usuario sin local llama crear_local ==
+local creado: { estado_cobro: 'al_dia', proximo_pago: null, activo: true }
+revisar_cobros: { cambiados: 0 }
+tras barrido: { estado_cobro: 'al_dia', proximo_pago: null }
+
+== Suspendido: se banea al dueño ==
+{ banned_until: 2126-12-01T14:33:33.144Z }

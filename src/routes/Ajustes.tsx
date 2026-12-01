@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Check, Circle, Download, LogOut, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Check, Circle, Download, LogOut, Plus, RotateCcw, Trash2, UserPlus } from 'lucide-react';
 import { useDb } from '../lib/store';
 import {
   actualizarBarberia,
@@ -69,6 +69,10 @@ export default function Ajustes() {
     estado: string;
     periodo_fin: string | null;
     pausa_hasta: string | null;
+    pago_estado: string | null;
+    pago_recibido_en: string | null;
+    checkout_session_id: string | null;
+    stripe_subscription_id: string | null;
   } | null>(null);
   const [cobrando, setCobrando] = useState(false);
   const [diasPausa, setDiasPausa] = useState(30);
@@ -77,6 +81,16 @@ export default function Ajustes() {
   const [cantidadPedido, setCantidadPedido] = useState(5);
   const [domicilioLegal, setDomicilioLegal] = useState(barberia.domicilioLegal);
   const [correoLegal, setCorreoLegal] = useState(barberia.correoLegal);
+  const [nif, setNif] = useState(barberia.nif);
+  const [razonSocial, setRazonSocial] = useState(barberia.razonSocial);
+  const [direccionFiscal, setDireccionFiscal] = useState(barberia.direccionFiscal);
+  const [cpFiscal, setCpFiscal] = useState(barberia.cpFiscal);
+  const [ciudadFiscal, setCiudadFiscal] = useState(barberia.ciudadFiscal);
+  const [invitarEmail, setInvitarEmail] = useState('');
+  const [invitarNombre, setInvitarNombre] = useState('');
+  const [invitado, setInvitado] = useState<{ email: string; password_temporal: string } | null>(null);
+  const [params] = useSearchParams();
+  const pagoOk = params.get('pago') === 'ok';
   const [solicitudes, setSolicitudes] = useState<
     { id: string; estado: string; creada_en: string; accion: string | null; clientes: { nombre: string; codigo: string } | null }[]
   >([]);
@@ -102,7 +116,7 @@ export default function Ajustes() {
     if (!haySupabase || !supabase) return;
     const { data } = await supabase
       .from('suscripciones')
-      .select('estado, periodo_fin, pausa_hasta')
+      .select('estado, periodo_fin, pausa_hasta, pago_estado, pago_recibido_en, checkout_session_id, stripe_subscription_id')
       .eq('barberia_id', barberia.id)
       .maybeSingle();
     setSuscripcion((data ?? null) as typeof suscripcion);
@@ -111,6 +125,24 @@ export default function Ajustes() {
   useEffect(() => {
     void cargarSuscripcion();
   }, [cargarSuscripcion]);
+
+  // Al volver de Stripe, el webhook puede tardar unos segundos. Se
+  // comprueba el estado sin ofrecer un segundo pago.
+  useEffect(() => {
+    if (!pagoOk) return;
+    let vivo = true;
+    let intentos = 0;
+    const t = setInterval(() => {
+      if (!vivo) return;
+      intentos += 1;
+      void cargarSuscripcion();
+      if (intentos >= 10) clearInterval(t);
+    }, 3000);
+    return () => {
+      vivo = false;
+      clearInterval(t);
+    };
+  }, [pagoOk, cargarSuscripcion]);
 
   const irAStripe = async (funcion: string, cuerpo?: Record<string, unknown>) => {
     if (!haySupabase || !supabase) {
@@ -125,6 +157,16 @@ export default function Ajustes() {
         window.location.href = data.url as string;
         return;
       }
+      if (data?.estado === 'procesando') {
+        toast('Pago recibido. Estamos activando tu cuenta; no vuelvas a pagar.', 'info');
+        await cargarSuscripcion();
+        return;
+      }
+      if (data?.error === 'suscripcion_activa') {
+        toast('Tu suscripción ya está activa.', 'info');
+        await cargarSuscripcion();
+        return;
+      }
       if (data?.pausada_hasta || data?.reanudada) {
         toast(
           data.pausada_hasta
@@ -135,6 +177,7 @@ export default function Ajustes() {
         await cargarSuscripcion();
       }
     } catch (e) {
+      await cargarSuscripcion();
       toast(e instanceof Error ? e.message : 'No se pudo abrir el pago', 'aviso');
     } finally {
       setCobrando(false);
@@ -233,6 +276,80 @@ export default function Ajustes() {
       setSubiendoLogo(false);
     }
   };
+
+  const exportarDatos = async () => {
+    if (!supabase) {
+      toast('En la demo los datos ya están en este navegador', 'info');
+      return;
+    }
+    const datos: Record<string, unknown> = {};
+    const { data: local } = await supabase.from('barberias').select('*').eq('id', barberia.id).maybeSingle();
+    datos.local = local ?? {};
+    for (const tabla of [
+      'barberos', 'sillas', 'horarios', 'servicios', 'clientes', 'llaveros',
+      'citas', 'cola', 'visitas', 'movimientos_fidelizacion', 'recompensas',
+      'mensajes_log', 'eventos', 'solicitudes_baja',
+    ]) {
+      const { data } = await supabase.from(tabla).select('*').eq('barberia_id', barberia.id);
+      datos[tabla] = data ?? [];
+    }
+    const blob = new Blob([JSON.stringify(datos, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `julex-${barberia.slug}-datos.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const invitar = async () => {
+    if (!supabase) {
+      toast('En la demo no se pueden añadir empleados', 'info');
+      return;
+    }
+    if (!invitarEmail.includes('@') || invitarNombre.trim().length < 2) {
+      toast('Escribe un nombre y un correo válidos', 'aviso');
+      return;
+    }
+    const { data, error } = await supabase.rpc('invitar_barbero', {
+      p_email: invitarEmail.trim(),
+      p_nombre: invitarNombre.trim(),
+    });
+    if (error) {
+      toast(error.message, 'aviso');
+      return;
+    }
+    setInvitado(data as { email: string; password_temporal: string });
+    setInvitarEmail('');
+    setInvitarNombre('');
+    toast('Empleado añadido', 'ok');
+    window.setTimeout(() => window.location.reload(), 600);
+  };
+
+  const quitar = async (id: string) => {
+    if (!supabase) return;
+    const { error } = await supabase.rpc('quitar_barbero', { p_id: id });
+    if (error) {
+      toast(error.message, 'aviso');
+      return;
+    }
+    toast('Empleado fuera', 'ok');
+    window.setTimeout(() => window.location.reload(), 600);
+  };
+
+  const yo = db.barberos.find((b) => b.id === db.sesion?.barberoId);
+  const esDueno = !yo || yo.rol === 'dueno';
+  const pagoEnCurso = Boolean(
+    suscripcion?.pago_estado === 'procesando' ||
+      (pagoOk && suscripcion?.estado !== 'activa') ||
+      (suscripcion?.pago_estado === 'pagado' && suscripcion?.estado !== 'activa'),
+  );
+
+  useEffect(() => {
+    if (yo && yo.rol !== 'dueno') navegar('/barbero/cola', { replace: true });
+  }, [yo, navegar]);
+
+  if (!esDueno) return null;
 
   return (
     <Shell barberia={barberia} activo="/barbero/ajustes">
@@ -724,8 +841,12 @@ export default function Ajustes() {
           <Eyebrow>Pago automático</Eyebrow>
           <Pill
             tono={
-              suscripcion?.estado === 'activa'
-                ? 'ok'
+              pagoEnCurso
+                ? 'warn'
+                : barberia.estadoCobro === 'lectura' || barberia.estadoCobro === 'suspendido'
+                  ? 'danger'
+                  : suscripcion?.estado === 'activa'
+                    ? 'ok'
                 : suscripcion?.estado === 'pausada'
                   ? 'warn'
                   : suscripcion?.estado === 'impagada'
@@ -733,20 +854,30 @@ export default function Ajustes() {
                     : 'neutral'
             }
           >
-            {suscripcion?.estado === 'activa'
-              ? 'AL DÍA'
-              : suscripcion?.estado === 'pausada'
-                ? 'PAUSADA'
-                : suscripcion?.estado === 'impagada'
+            {pagoEnCurso
+              ? 'PAGO RECIBIDO · ACTIVANDO'
+              : barberia.estadoCobro === 'suspendido'
+                ? 'SUSPENDIDA'
+                : barberia.estadoCobro === 'lectura'
                   ? 'PAGO PENDIENTE'
-                  : suscripcion?.estado === 'cancelada'
-                    ? 'CANCELADA'
-                    : 'SIN ACTIVAR'}
+                  : suscripcion?.estado === 'activa'
+                    ? 'AL DÍA'
+                    : suscripcion?.estado === 'pausada'
+                      ? 'PAUSADA'
+                      : suscripcion?.estado === 'impagada'
+                        ? 'PAGO PENDIENTE'
+                        : suscripcion?.estado === 'cancelada'
+                          ? 'CANCELADA'
+                          : 'SIN ACTIVAR'}
           </Pill>
         </div>
 
         <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
-          {suscripcion?.estado === 'activa'
+          {pagoEnCurso
+            ? 'Hemos recibido el pago. Estamos activando tu cuenta; no hace falta pagar otra vez. Si tarda, pulsa «Comprobar de nuevo».'
+            : barberia.estadoCobro === 'lectura' || barberia.estadoCobro === 'suspendido'
+              ? 'La cuota está pendiente. Puedes seguir consultando tus datos y regularizar el pago aquí mismo; la escritura y las páginas públicas se reactivan al cobrar.'
+              : suscripcion?.estado === 'activa'
             ? `Se cobra sola cada mes con la tarjeta que diste. Próximo cobro: ${
                 suscripcion.periodo_fin
                   ? new Date(suscripcion.periodo_fin).toLocaleDateString('es-ES', {
@@ -767,7 +898,18 @@ export default function Ajustes() {
         </p>
 
         <div className="mt-2.5 flex flex-wrap gap-2">
-          {!suscripcion || suscripcion.estado === 'sin_activar' || suscripcion.estado === 'cancelada' ? (
+          {pagoEnCurso ? (
+            <>
+              <Btn onClick={() => void cargarSuscripcion()} disabled={cobrando}>
+                Comprobar de nuevo
+              </Btn>
+              {suscripcion?.stripe_subscription_id ? (
+                <Btn v="outline" onClick={() => void irAStripe('stripe-portal')} disabled={cobrando}>
+                  Gestionar suscripción
+                </Btn>
+              ) : null}
+            </>
+          ) : !suscripcion || suscripcion.estado === 'sin_activar' || suscripcion.estado === 'cancelada' ? (
             <Btn onClick={() => void irAStripe('stripe-checkout')} disabled={cobrando}>
               {cobrando ? 'Abriendo…' : 'Activar pago automático'}
             </Btn>
@@ -852,6 +994,49 @@ export default function Ajustes() {
               placeholder="hola@ellocal.com"
             />
           </Field>
+          <Field label="NIF / CIF" hint="obligatorio para la factura con IVA">
+            <input
+              value={nif}
+              onChange={(e) => setNif(e.target.value)}
+              className={inputClases}
+              placeholder="12345678Z"
+            />
+          </Field>
+          <Field label="Razón social" hint="si es distinta del nombre comercial">
+            <input
+              value={razonSocial}
+              onChange={(e) => setRazonSocial(e.target.value)}
+              className={inputClases}
+              placeholder="Tu nombre o sociedad"
+            />
+          </Field>
+          <Field label="Dirección fiscal" hint="si es distinta de la de envío">
+            <input
+              value={direccionFiscal}
+              onChange={(e) => setDireccionFiscal(e.target.value)}
+              className={inputClases}
+              placeholder="Calle, número"
+            />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="CP fiscal">
+              <input
+                value={cpFiscal}
+                onChange={(e) => setCpFiscal(e.target.value)}
+                className={inputClases}
+                inputMode="numeric"
+                placeholder="28013"
+              />
+            </Field>
+            <Field label="Ciudad fiscal">
+              <input
+                value={ciudadFiscal}
+                onChange={(e) => setCiudadFiscal(e.target.value)}
+                className={inputClases}
+                placeholder="Madrid"
+              />
+            </Field>
+          </div>
         </div>
         <Btn
           v="outline"
@@ -861,10 +1046,15 @@ export default function Ajustes() {
             void actualizarBarberia({
               domicilioLegal: domicilioLegal.trim(),
               correoLegal: correoLegal.trim(),
-            }).then(() => toast('Datos legales guardados', 'ok'))
+              nif: nif.trim().toUpperCase(),
+              razonSocial: razonSocial.trim(),
+              direccionFiscal: direccionFiscal.trim(),
+              cpFiscal: cpFiscal.trim(),
+              ciudadFiscal: ciudadFiscal.trim(),
+            }).then(() => toast('Datos legales y fiscales guardados', 'ok'))
           }
         >
-          Guardar datos legales
+          Guardar datos legales y fiscales
         </Btn>
 
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px]">
@@ -930,6 +1120,69 @@ export default function Ajustes() {
 
       <Rule className="my-6" />
 
+      {/* EQUIPO */}
+      <section>
+        <Eyebrow>Equipo</Eyebrow>
+        <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
+          Los empleados entran con su propia cuenta y trabajan la cola, la agenda y las fichas.
+          No ven los ajustes ni el cobro.
+        </p>
+
+        <ul className="mt-2 divide-y divide-line-soft rounded-[3px] border border-line bg-paper px-3.5">
+          {db.barberos.map((b) => (
+            <li key={b.id} className="flex items-center justify-between gap-3 py-2.5">
+              <div className="min-w-0">
+                <p className="truncate text-[12.5px] font-semibold text-ink">{b.nombre}</p>
+                <p className="text-[10.5px] text-muted">{b.rol === 'dueno' ? 'Dueño' : 'Empleado'}</p>
+              </div>
+              {b.rol === 'barbero' && (
+                <Btn v="quiet" t="sm" onClick={() => void quitar(b.id)}>
+                  <Trash2 size={12} /> Quitar
+                </Btn>
+              )}
+            </li>
+          ))}
+        </ul>
+
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <Field label="Nombre del empleado">
+            <input
+              value={invitarNombre}
+              onChange={(e) => setInvitarNombre(e.target.value)}
+              className={inputClases}
+              placeholder="Nombre"
+            />
+          </Field>
+          <Field label="Correo del empleado">
+            <input
+              value={invitarEmail}
+              onChange={(e) => setInvitarEmail(e.target.value)}
+              className={inputClases}
+              inputMode="email"
+              placeholder="empleado@correo.com"
+            />
+          </Field>
+        </div>
+        <Btn v="outline" t="sm" className="mt-2.5" onClick={() => void invitar()}>
+          <UserPlus size={13} /> Añadir empleado
+        </Btn>
+
+        {invitado && (
+          <div className="mt-3 rounded-[3px] border border-sage/40 bg-sage/10 px-3.5 py-3">
+            <p className="text-[11.5px] font-semibold text-ink">Cuenta creada para {invitado.email}</p>
+            <p className="mt-1 text-[11px] text-ink-soft">
+              Contraseña temporal: <code className="font-mono text-[12px]">{invitado.password_temporal}</code>
+            </p>
+            <p className="mt-1 text-[10.5px] text-muted">
+              Compártela por un canal privado. Puede cambiarla con «¿Olvidaste tu contraseña?» en la
+              pantalla de acceso.
+            </p>
+          </div>
+        )}
+      </section>
+
+      <Rule className="my-6" />
+
       {/* DATOS */}
       <section className="pb-6">
         <Eyebrow>Datos</Eyebrow>
@@ -939,13 +1192,18 @@ export default function Ajustes() {
               <RotateCcw size={13} /> Reiniciar demo
             </Btn>
           )}
+          {haySupabase && (
+            <Btn v="outline" t="md" onClick={() => void exportarDatos()}>
+              <Download size={13} /> Descargar mis datos (JSON)
+            </Btn>
+          )}
           <Btn v="quiet" t="md" onClick={() => setSalirConfirm(true)}>
             <LogOut size={13} /> Cerrar sesión
           </Btn>
         </div>
         <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
           {haySupabase
-            ? 'Los datos viven en nuestra base de datos, aislados por local. Para llevarte una copia, pídesela al administrador de JULEX.'
+            ? 'Los datos viven en nuestra base de datos, aislados por local. Puedes descargar una copia completa en JSON cuando quieras.'
             : 'Todo se guarda en este navegador. La demo está aislada: no comparte datos con ningún local real ni con ningún servicio externo.'}
         </p>
       </section>

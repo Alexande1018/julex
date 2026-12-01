@@ -358,22 +358,16 @@ export async function insertarCita(datos: {
   sillaId?: string | null;
 }): Promise<ID> {
   const sb = exigirCliente();
-  const { data, error } = await sb
-    .from('citas')
-    .insert({
-      barberia_id: datos.barberiaId,
-      cliente_id: datos.clienteId,
-      servicio_id: datos.servicioId,
-      inicio: datos.inicio,
-      origen: datos.origen,
-      nota: datos.nota ?? '',
-      estado: 'confirmada',
-      silla_id: datos.sillaId ?? null,
-    })
-    .select('id')
-    .single();
+  const { data, error } = await sb.rpc('crear_cita', {
+    p_cliente: datos.clienteId,
+    p_servicio: datos.servicioId,
+    p_inicio: datos.inicio,
+    p_origen: datos.origen,
+    p_nota: datos.nota ?? '',
+    p_silla: datos.sillaId ?? null,
+  });
   if (error) fallo('creando la cita', error);
-  return data!.id as string;
+  return data as string;
 }
 
 export async function cambiarEstadoCita(id: ID, estado: EstadoCita): Promise<void> {

@@ -66,6 +66,12 @@ export default function Admin() {
       } | null;
     }[]
   >([]);
+  const [errores, setErrores] = useState<
+    { id: number; origen: string; mensaje: string; creado_en: string }[]
+  >([]);
+  const [auditoria, setAuditoria] = useState<
+    { id: number; accion: string; objetivo: string; creado_en: string }[]
+  >([]);
   const [peticiones, setPeticiones] = useState<
     {
       id: string;
@@ -85,6 +91,22 @@ export default function Admin() {
     domicilio: '',
     correoLegal: '',
   });
+
+  useEffect(() => {
+    if (!haySupabase || !supabase) return;
+    void supabase
+      .from('errores')
+      .select('id, origen, mensaje, creado_en')
+      .order('creado_en', { ascending: false })
+      .limit(8)
+      .then(({ data }) => setErrores((data ?? []) as typeof errores));
+    void supabase
+      .from('admin_auditoria')
+      .select('id, accion, objetivo, creado_en')
+      .order('creado_en', { ascending: false })
+      .limit(8)
+      .then(({ data }) => setAuditoria((data ?? []) as typeof auditoria));
+  }, []);
 
   const cargar = useCallback(async () => {
     if (!haySupabase) {
@@ -603,6 +625,45 @@ export default function Admin() {
               <p className="bg-paper px-3 py-4 text-[12px] text-muted">Todavía no hay locales.</p>
             )}
           </div>
+        </section>
+
+        <section className="mt-8">
+          <Eyebrow>Errores recientes</Eyebrow>
+          {errores.length === 0 ? (
+            <p className="mt-1.5 text-[11.5px] text-faint">Sin errores registrados.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-line-soft rounded-[3px] border border-line bg-paper px-3.5">
+              {errores.map((e) => (
+                <li key={e.id} className="py-2.5">
+                  <p className="text-[11.5px] font-semibold text-ink">{e.origen}</p>
+                  <p className="line-clamp-2 text-[11px] text-muted">{e.mensaje}</p>
+                  <p className="text-[10px] text-faint">
+                    {new Date(e.creado_en).toLocaleString('es-ES')}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="mt-8">
+          <Eyebrow>Últimos cambios de cobro</Eyebrow>
+          {auditoria.length === 0 ? (
+            <p className="mt-1.5 text-[11.5px] text-faint">Sin cambios registrados.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-line-soft rounded-[3px] border border-line bg-paper px-3.5">
+              {auditoria.map((a) => (
+                <li key={a.id} className="py-2.5">
+                  <p className="text-[11.5px] text-ink">
+                    {a.accion} · <span className="font-mono text-[10.5px]">{a.objetivo}</span>
+                  </p>
+                  <p className="text-[10px] text-faint">
+                    {new Date(a.creado_en).toLocaleString('es-ES')}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <div className={cn('mt-8 rounded-[4px] border border-line bg-paper px-4 py-3.5')}>

@@ -1,0 +1,19 @@
+Sesión de checkout de Stripe en modo live, abierta desde el alta de JULEX.
+No se ha pagado: la página no muestra "pago completado" y sigue en el formulario de pago.
+Extraído el 2026-12-01 a las 15:40 (Europe/Madrid) desde la pestaña ya abierta en el navegador de auditoría.
+
+JULEX
+Pagar a JULEX
+30,25 €
+JULEX primera mensualidad
+Primera mensualidad sin alta: 10 llaveros incluidos
+25,00 €
+Subtotal
+25,00 €
+IVA 21 (21 %)
+5,25 €
+Total a pagar
+30,25 €
+Privacidad
+
+Conclusión: el importe live coincide con la web (25 € + 21 % = 30,25 €). No hay evidencia de cobro completado.

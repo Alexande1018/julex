@@ -20,6 +20,7 @@ import {
   startOfDay,
 } from '../lib/format';
 import { haySupabase } from '../lib/supabase';
+import { instanteEnZona } from '../lib/zona';
 import { Btn, Check as CheckBox, Eyebrow, Pill, Rule, cn, inputClases, toast } from '../components/ui';
 import { Logotipo } from '../components/Logotipo';
 import { Salir } from '../components/Salir';
@@ -99,7 +100,7 @@ export default function Cita() {
     (async () => {
       for (let i = 0; i < 8; i++) {
         const d = addDays(startOfDay(new Date()), i);
-        const libres = await huecosPublicos(destino.local.slug, d, primero.minutos);
+        const libres = await huecosPublicos(destino.local.slug, d, primero.minutos, destino.local.zona);
         if (!vivo) return;
         if (libres.length > 0) {
           setDia(d);
@@ -120,7 +121,7 @@ export default function Cita() {
     }
     let vivo = true;
     setCargandoHuecos(true);
-    huecosPublicos(destino.local.slug, dia, servicio.minutos)
+    huecosPublicos(destino.local.slug, dia, servicio.minutos, destino.local.zona)
       .then((h) => {
         if (vivo) setHuecos(h);
       })
@@ -177,8 +178,7 @@ export default function Cita() {
 
   const confirmar = async () => {
     if (!servicio || !hora) return;
-    const [h, m] = hora.split(':').map(Number);
-    const inicio = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), h, m, 0, 0);
+    const inicio = instanteEnZona(dia, hora, local.zona);
 
     try {
       await pedirCita({

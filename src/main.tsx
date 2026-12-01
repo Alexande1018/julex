@@ -6,6 +6,7 @@ import '@fontsource-variable/fraunces/wght.css';
 import '@fontsource-variable/fraunces/wght-italic.css';
 import './index.css';
 import App from './App';
+import { instalarCapturaErrores } from './lib/errores';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
@@ -14,6 +15,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
     </BrowserRouter>
   </React.StrictMode>,
 );
+
+instalarCapturaErrores();
 
 // PWA: solo en producción, para no interferir con el HMR de desarrollo.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

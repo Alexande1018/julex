@@ -25,6 +25,8 @@ const Admin = lazy(() => import('./routes/Admin'));
 const AdminLocal = lazy(() => import('./routes/AdminLocal'));
 const Legal = lazy(() => import('./routes/Legal'));
 const AltaNegocio = lazy(() => import('./routes/AltaNegocio'));
+const Recuperar = lazy(() => import('./routes/Recuperar'));
+const NuevaClave = lazy(() => import('./routes/NuevaClave'));
 
 const NoEncontrado = lazy(() => import('./routes/NoEncontrado'));
 const AvisoLegal = lazy(() =>
@@ -113,6 +115,8 @@ export default function App() {
         <Route path="/" element={<Landing />} />
 
         <Route path="/barbero/login" element={<BarberoLogin />} />
+        <Route path="/recuperar" element={<Recuperar />} />
+        <Route path="/nueva-clave" element={<NuevaClave />} />
         <Route path="/barbero" element={<Navigate to="/barbero/cola" replace />} />
         <Route
           path="/barbero/cola"

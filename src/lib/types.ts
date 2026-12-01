@@ -42,6 +42,14 @@ export interface Barberia {
   domicilioLegal: string;
   /** Correo para derechos y reclamaciones de ese local. */
   correoLegal: string;
+  /** Datos fiscales para la factura con IVA. */
+  nif: string;
+  razonSocial: string;
+  direccionFiscal: string;
+  cpFiscal: string;
+  ciudadFiscal: string;
+  /** Zona horaria del local (IANA). */
+  zona: string;
   /** al_dia · pendiente · lectura · suspendido */
   estadoCobro: EstadoCobro;
   /** Día en que vence la siguiente cuota. */

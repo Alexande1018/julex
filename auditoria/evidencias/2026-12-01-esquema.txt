@@ -1,0 +1,153 @@
+== TABLAS ==
+admins	RLS=true	policies=1	unicos=1
+asistente_config	RLS=true	policies=1	unicos=1
+asistente_conversacion	RLS=true	policies=1	unicos=1
+asistente_mensaje	RLS=true	policies=0	unicos=1
+barberias	RLS=true	policies=3	unicos=2
+barberos	RLS=true	policies=2	unicos=1
+bloqueos_agenda	RLS=true	policies=1	unicos=1
+cargos_llavero	RLS=true	policies=2	unicos=2
+citas	RLS=true	policies=2	unicos=1
+clientes	RLS=true	policies=2	unicos=3
+clientes_pin	RLS=true	policies=0	unicos=1
+cola	RLS=true	policies=2	unicos=1
+config_secreta	RLS=true	policies=0	unicos=1
+eventos	RLS=true	policies=1	unicos=1
+ficha_propuesta	RLS=true	policies=1	unicos=1
+horarios	RLS=true	policies=1	unicos=2
+lista_espera	RLS=true	policies=1	unicos=1
+lista_espera_oferta	RLS=true	policies=1	unicos=1
+llaveros	RLS=true	policies=2	unicos=3
+mensajes_log	RLS=true	policies=1	unicos=1
+movimientos_fidelizacion	RLS=true	policies=2	unicos=1
+pedidos_llavero	RLS=true	policies=3	unicos=1
+peticiones_admin	RLS=true	policies=2	unicos=2
+recompensas	RLS=true	policies=2	unicos=1
+recordatorio	RLS=true	policies=1	unicos=1
+resenas	RLS=true	policies=2	unicos=1
+servicios	RLS=true	policies=2	unicos=1
+sillas	RLS=true	policies=2	unicos=2
+solicitudes_baja	RLS=true	policies=1	unicos=2
+stripe_eventos	RLS=true	policies=0	unicos=1
+suscripciones	RLS=true	policies=2	unicos=1
+visitas	RLS=true	policies=2	unicos=1
+wa_aprobacion	RLS=true	policies=1	unicos=1
+wa_codigo	RLS=true	policies=0	unicos=1
+wa_linea	RLS=true	policies=2	unicos=2
+wa_mensaje	RLS=true	policies=1	unicos=2
+wa_secreto	RLS=true	policies=0	unicos=1
+wa_vinculo	RLS=true	policies=1	unicos=2
+TOTAL TABLAS 38
+
+== TABLAS CON RLS Y CERO POLÍTICAS ==
+asistente_mensaje
+clientes_pin
+config_secreta
+stripe_eventos
+wa_codigo
+wa_secreto
+
+== FUNCIONES: security definer sin search_path fijo ==
+TOTAL FUNCIONES 96
+
+== FUNCIONES EJECUTABLES POR ANON (según ACL) ==
+actualizar_mis_datos(p_token text, p_telefono text, p_preferencias text, p_avisos boolean, p_marketing boolean, p_fidelidad boolean, p_cons_preferencias boolean, p_promociones boolean, p_pin text)
+al_liberar_cita()
+asistente_publico(p_token text, p_pin text)
+baja_del_cliente(p_token text)
+cancelar_cita(p_token text, p_cita uuid, p_pin text)
+crear_alta_publica(p_nombre text, p_slug text, p_email text, p_password text, p_tipo tipo_negocio, p_domicilio text, p_correo text, p_direccion text, p_cp text, p_ciudad text, p_provincia text, p_telefono text, p_llaveros integer)
+cuota_mensual()
+ficha_publica(p_token text, p_pin text)
+huecos_asistente(p_slug text, p_dia date, p_minutos integer, p_paso integer, p_zona text)
+huecos_publicos(p_slug text, p_dia date, p_minutos integer, p_paso integer, p_zona text)
+llavero_tarjeta(p_token text)
+llaveros_incluidos_alta()
+local_publico(p_slug text)
+mi_barberia()
+mis_citas(p_token text, p_pin text)
+mis_sellos(p_token text, p_pin text)
+mover_cita(p_token text, p_cita uuid, p_inicio timestamp with time zone, p_pin text)
+pin_poner(p_token text, p_pin_nuevo text, p_pin_actual text)
+pin_quitar(p_token text, p_pin text)
+precio_llavero_extra()
+proponer_ficha(p_token text, p_como_corta text, p_preferencias text, p_texto_original text, p_pin text)
+recomendar_cliente(p_token text, p_pin text)
+set_actualizado_en()
+solicitar_baja(p_token text, p_pin text)
+solicitar_cita(p_slug text, p_servicio uuid, p_inicio timestamp with time zone, p_nombre text, p_telefono text, p_token text, p_origen origen_cita, p_pin text)
+wa_sincronizar_cobro()
+
+== GRANTS DE TABLAS A ANON ==
+
+== CONSTRAINTS DE CITAS ==
+citas_barberia_id_fkey	f	FOREIGN KEY (barberia_id) REFERENCES barberias(id) ON DELETE CASCADE
+citas_cliente_id_fkey	f	FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE CASCADE
+citas_servicio_id_fkey	f	FOREIGN KEY (servicio_id) REFERENCES servicios(id)
+citas_silla_id_fkey	f	FOREIGN KEY (silla_id) REFERENCES sillas(id) ON DELETE SET NULL
+citas_barberia_id_not_null	n	NOT NULL barberia_id
+citas_cliente_id_not_null	n	NOT NULL cliente_id
+citas_creado_en_not_null	n	NOT NULL creado_en
+citas_estado_not_null	n	NOT NULL estado
+citas_id_not_null	n	NOT NULL id
+citas_inicio_not_null	n	NOT NULL inicio
+citas_nota_not_null	n	NOT NULL nota
+citas_origen_not_null	n	NOT NULL origen
+citas_servicio_id_not_null	n	NOT NULL servicio_id
+citas_pkey	p	PRIMARY KEY (id)
+
+== PRUEBA: reserva fuera de horario y en el pasado ==
+local f7b3fe98-2867-40fe-bb49-37ca5f6e4521 servicio { id: '21f7dca9-4ea3-4547-abd9-a7136710d2cc', minutos: 30 }
+RESERVA EN EL PASADO Y DE MADRUGADA: ACEPTADA { id: '94c0ac77-9f1d-4134-a31f-6925f72ae048' }
+
+== PRUEBA: reserva en domingo (si el horario sembrado cierra) ==
+[
+  { dia_semana: 0, abre: '10:00:00', cierra: '20:00:00' },
+  { dia_semana: 1, abre: '10:00:00', cierra: '20:00:00' },
+  { dia_semana: 2, abre: '10:00:00', cierra: '20:00:00' },
+  { dia_semana: 3, abre: '10:00:00', cierra: '20:00:00' },
+  { dia_semana: 4, abre: '10:00:00', cierra: '20:00:00' },
+  { dia_semana: 5, abre: '10:00:00', cierra: '20:00:00' },
+  { dia_semana: 6, abre: '10:00:00', cierra: '20:00:00' }
+]
+
+== REVISAR_COBROS: ACL ==
+[
+  {
+    proname: 'crear_alta_publica',
+    proacl: [
+      'postgres=X/postgres',
+      'anon=X/postgres',
+      'authenticated=X/postgres'
+    ],
+    anon: true
+  },
+  {
+    proname: 'solicitar_cita',
+    proacl: [
+      'postgres=X/postgres',
+      'anon=X/postgres',
+      'authenticated=X/postgres'
+    ],
+    anon: true
+  },
+  {
+    proname: 'ficha_publica',
+    proacl: [
+      'postgres=X/postgres',
+      'anon=X/postgres',
+      'authenticated=X/postgres'
+    ],
+    anon: true
+  },
+  {
+    proname: 'revisar_cobros',
+    proacl: [ 'postgres=X/postgres', 'authenticated=X/postgres' ],
+    anon: false
+  },
+  {
+    proname: 'admin_locales',
+    proacl: [ 'postgres=X/postgres', 'authenticated=X/postgres' ],
+    anon: false
+  }
+]

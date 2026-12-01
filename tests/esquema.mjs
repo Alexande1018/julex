@@ -771,7 +771,7 @@ async function main() {
   const baneado = await db.query(`select banned_until from auth.users where id = $1`, [dueno]);
   ok(ec.estado_cobro === 'suspendido' && ec.activo === false, 'Veinte días: el local se suspende');
   ok(tagSuspendido.rows[0].t === null, 'Y sus llaveros dejan de abrir tarjetas');
-  ok(baneado.rows[0].banned_until !== null, 'Y la cuenta queda bloqueada');
+  ok(baneado.rows[0].banned_until === null, 'La cuenta sigue abierta para poder pagar');
 
   let falloAnon = null;
   await db.query(`select set_config('test.uid', '', false)`);
@@ -1015,13 +1015,29 @@ async function main() {
     [altaId],
   );
   ok(
-    pedidoAlta.rows[0]?.cantidad === 20 &&
-      pedidoAlta.rows[0]?.estado === 'pedido' &&
-      pedidoAlta.rows[0]?.origen === 'alta',
-    'El alta abre un pedido de envío pendiente con sus llaveros',
-    JSON.stringify(pedidoAlta.rows[0] ?? {}),
+    pedidoAlta.rows.length === 0,
+    'El alta no abre pedido de envío antes de pagar',
+    JSON.stringify(pedidoAlta.rows),
   );
   ok(tagsAlta.rows[0].n === 20, 'Y crea los 20 llaveros del alta');
+
+  // El webhook crea el pedido cuando confirma el pago. Se simula aquí.
+  await db.query(
+    `insert into pedidos_llavero (barberia_id, cantidad, nota, origen)
+     values ($1, 20, 'Alta: 20 llaveros', 'alta')`,
+    [altaId],
+  );
+  const pedidoPagado = await db.query(
+    `select cantidad, estado, origen from pedidos_llavero where barberia_id = $1`,
+    [altaId],
+  );
+  ok(
+    pedidoPagado.rows[0]?.cantidad === 20 &&
+      pedidoPagado.rows[0]?.estado === 'pedido' &&
+      pedidoPagado.rows[0]?.origen === 'alta',
+    'Al pagar se abre el pedido de envío',
+    JSON.stringify(pedidoPagado.rows[0] ?? {}),
+  );
   const cargosAlta = await db.query(
     `select count(*)::int n, coalesce(sum(importe), 0)::numeric s from cargos_llavero where barberia_id = $1`,
     [altaId],
@@ -1170,8 +1186,8 @@ async function main() {
   const vieja = (await db.query(`select estado from citas where id = $1`, [citaId])).rows[0];
   const creada = (await db.query(`select origen, estado from citas where id = $1`, [nueva])).rows[0];
   ok(
-    vieja.estado === 'cancelada' && creada.estado === 'confirmada' && creada.origen === 'asistente',
-    'Mover cancela la vieja y crea la nueva con origen asistente',
+    vieja.estado === 'cancelada' && creada.estado === 'confirmada' && creada.origen === 'web',
+    'Mover cancela la vieja y crea la nueva con origen web',
     JSON.stringify(creada),
   );
 
@@ -1637,6 +1653,82 @@ async function main() {
   const fechaDomingo = `${domingo.getFullYear()}-${String(domingo.getMonth() + 1).padStart(2, '0')}-${String(domingo.getDate()).padStart(2, '0')}`;
   const sinDomingo = (await db.query(`select huecos_publicos('barberia-paco', $1, 30, 30) as h`, [fechaDomingo])).rows[0].h;
   ok(Array.isArray(sinDomingo) && sinDomingo.length === 0, 'Un día cerrado no ofrece huecos');
+
+  /* ------------------------------------------------------------------ */
+  /* Endurecimiento de producción                                       */
+  /* ------------------------------------------------------------------ */
+
+  await db.query(`select set_config('test.uid', $1, false)`, [dueno]);
+  const aclLocal = await db.query(
+    `select has_function_privilege('authenticated',
+       'public.crear_local(text,text,text,public.tipo_negocio)', 'execute') as puede`,
+  );
+  ok(aclLocal.rows[0].puede === false, 'Un usuario normal ya no puede crear locales con crear_local');
+
+  const nuevoDueno = '44444444-4444-4444-4444-444444444444';
+  await db.query(`insert into auth.users (id) values ($1)`, [nuevoDueno]);
+  await db.query(`select set_config('test.uid', $1, false)`, [nuevoDueno]);
+  const nuevoLocal = (
+    await db.query(`select crear_local('Nuevo', 'nuevo-local') as id`)
+  ).rows[0].id;
+  const cobroInicial = (
+    await db.query(`select estado_cobro, proximo_pago from barberias where id = $1`, [nuevoLocal])
+  ).rows[0];
+  ok(
+    cobroInicial.estado_cobro === 'pendiente' && cobroInicial.proximo_pago !== null,
+    'Un local nuevo nace pendiente y con fecha de pago',
+    JSON.stringify(cobroInicial),
+  );
+
+  await db.query(`select set_config('test.uid', $1, false)`, [dueno]);
+
+  let pasado = false;
+  try {
+    await db.query(
+      `select solicitar_cita('barberia-paco',
+         (select id from servicios where barberia_id = $1 limit 1),
+         now() - interval '2 days', 'Pasado', '699000111')`,
+      [barberiaId],
+    );
+  } catch (e) {
+    pasado = e.message.includes('hora_pasada');
+  }
+  ok(pasado, 'Una reserva en el pasado se rechaza');
+
+  let fueraHorario = false;
+  try {
+    await db.query(
+      `select solicitar_cita('barberia-paco',
+         (select id from servicios where barberia_id = $1 limit 1),
+         ((current_date + 2) + time '03:00') at time zone 'Europe/Madrid',
+         'Madrugada', '699000222')`,
+      [barberiaId],
+    );
+  } catch (e) {
+    fueraHorario = e.message.includes('fuera_de_horario');
+  }
+  ok(fueraHorario, 'Una reserva a las 03:00 se rechaza por horario');
+
+  /* La cita manual pasa por el mismo cerrojo y la misma validación */
+  let citaManual = null;
+  const servicioManual = (
+    await db.query(`select id from servicios where barberia_id = $1 limit 1`, [barberiaId])
+  ).rows[0].id;
+  for (let i = 1; i <= 7 && !citaManual; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() + i);
+    const f = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const horas = (
+      await db.query(`select huecos_publicos('barberia-paco', $1, 30, 30) as h`, [f])
+    ).rows[0].h;
+    if (!Array.isArray(horas) || horas.length === 0) continue;
+    const r = await db.query(
+      `select crear_cita($1, $2, ($3::timestamp at time zone 'Europe/Madrid'), 'manual', '', null) as id`,
+      [clienteId, servicioManual, `${f}T${horas[0]}:00`],
+    );
+    citaManual = r.rows[0].id;
+  }
+  ok(!!citaManual, 'crear_cita() crea una cita manual con validación');
 
   await db.close();
 }

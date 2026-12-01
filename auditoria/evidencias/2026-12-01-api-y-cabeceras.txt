@@ -1,0 +1,45 @@
+== cabeceras julex.app ==
+HTTP/2 200 
+date: Tue, 01 Dec 2026 14:39:54 GMT
+content-type: text/html; charset=utf-8
+report-to: {"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=%2FXvbqEhfly0U0zyReNJEnZOPSK7OXRMvhWbwR2ztxiFqz6SobASXjaQtCWshmv%2FYhQkyLcNfpKCiDDRp7lnPUna0Pe0tPA0isbLdqLt3T7gXxT9wxThNuP29ctg%3D"}]}
+nel: {"report_to":"cf-nel","success_fraction":0.0,"max_age":604800}
+access-control-allow-origin: *
+cache-control: public, max-age=0, must-revalidate
+x-content-type-options: nosniff
+referrer-policy: strict-origin-when-cross-origin
+server: cloudflare
+cf-cache-status: DYNAMIC
+cf-ray: a632d80fcef8cc39-MAD
+alt-svc: h3=":443"; ma=86400
+
+
+== http->https ==
+301 -> https://julex.app/
+
+== auth settings ==
+{"external":{"anonymous_users":false,"apple":false,"azure":false,"bitbucket":false,"discord":false,"facebook":false,"snapchat":false,"figma":false,"fly":false,"github":false,"gitlab":false,"google":false,"keycloak":false,"kakao":false,"linkedin":false,"linkedin_oidc":false,"notion":false,"spotify":false,"slack":false,"slack_oidc":false,"workos":false,"twitch":false,"twitter":false,"email":true,"phone":false,"zoom":false},"disable_signup":false,"mailer_autoconfirm":false,"phone_autoconfirm":false,"sms_provider":"twilio","saml_enabled":false,"saml_private_key_next_configured":true,"passkeys_enab
+
+== tablas con anon (select) ==
+clientes           200 []
+barberias          200 []
+citas              200 []
+asistente_mensaje  200 []
+
+== rpc interna con anon ==
+admin_locales        401 {"code":"42501","details":null,"hint":null,"message":"permission denied for function admin
+revisar_cobros       401 {"code":"42501","details":null,"hint":null,"message":"permission denied for function revis
+pin_barbero_estado   401 {"code":"42501","details":null,"hint":null,"message":"permission denied for function pin_b
+sillas_activas       401 {"code":"42501","details":null,"hint":null,"message":"permission denied for function silla
+
+== edge functions sin credencial ==
+stripe-webhook     400 firma inválida: No stripe-signature header value was provided.
+stripe-checkout    401 {"code":"UNAUTHORIZED_NO_AUTH_HEADER","message":"Missing authorization
+stripe-portal      401 {"code":"UNAUTHORIZED_NO_AUTH_HEADER","message":"Missing authorization
+stripe-pausa       401 {"code":"UNAUTHORIZED_NO_AUTH_HEADER","message":"Missing authorization
+asistente          401 {"code":"UNAUTHORIZED_NO_AUTH_HEADER","message":"Missing authorization
+wa-webhook         401 firma
+wa-cron            401 no
+wa-simular         401 {"code":"UNAUTHORIZED_NO_AUTH_HEADER","message":"Missing authorization
+stripe-setup       404 {"code":"NOT_FOUND","message":"Requested function was not found"}
+stripe-recepcion   401 {"estado":"error","mensaje":"sin_sesion"}

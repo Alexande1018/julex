@@ -54,6 +54,8 @@ Deno.serve(async (req) => {
 
   const { data: barberiaId } = await conSesion.rpc('mi_barberia');
   if (!barberiaId) return json({ estado: 'error', mensaje: 'sin_local' }, 403);
+  const { data: dueno } = await conSesion.rpc('es_dueno');
+  if (!dueno) return json({ estado: 'error', mensaje: 'solo_dueno' }, 403);
 
   let cuerpo: { accion?: 'estado' | 'activar' | 'cancelar' } = {};
   try {

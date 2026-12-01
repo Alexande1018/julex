@@ -44,10 +44,11 @@ Deno.serve(async (req) => {
 
     const { data: barbero } = await admin
       .from('barberos')
-      .select('barberia_id')
+      .select('barberia_id, rol')
       .eq('id', user.id)
       .maybeSingle();
     if (!barbero) return json({ error: 'sin_local' }, 403);
+    if (barbero.rol !== 'dueno') return json({ error: 'solo_dueno' }, 403);
 
     const { data: sus } = await admin
       .from('suscripciones')

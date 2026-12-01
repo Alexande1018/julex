@@ -33,9 +33,14 @@ export default function AltaNegocio() {
     direccion: '',
     cp: '',
     ciudad: '',
-    provincia: 'Madrid',
+    provincia: 'Alicante',
     telefono: '',
     resena: '',
+    nif: '',
+    razonSocial: '',
+    direccionFiscal: '',
+    cpFiscal: '',
+    ciudadFiscal: '',
     extras: 0,
   });
   const [acepta, setAcepta] = useState(false);
@@ -56,7 +61,9 @@ export default function AltaNegocio() {
     form.password.length >= 8 &&
     form.direccion.trim().length > 4 &&
     form.ciudad.trim().length > 1 &&
+    form.cp.trim().length >= 4 &&
     form.telefono.trim().length > 5 &&
+    form.nif.replace(/[^0-9A-Za-z]/g, '').length >= 8 &&
     acepta;
 
   const enviar = async () => {
@@ -88,6 +95,7 @@ export default function AltaNegocio() {
           email_en_uso: 'Ese correo ya tiene una cuenta. Entra con ella.',
           password_corta: 'La contraseña necesita 8 caracteres.',
           direccion_incompleta: 'Faltan la dirección o la ciudad de envío.',
+          demasiadas_peticiones: 'Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.',
         };
         // Si la base todavía no conoce el oficio, se dice claro en vez de
         // enseñar el error de Postgres: pasa hasta que se aplica la migración.
@@ -104,7 +112,26 @@ export default function AltaNegocio() {
         password: form.password,
       });
       if (entra) {
-        toast('Cuenta creada. Entra y activa el pago en Ajustes.', 'ok');
+        toast('La cuenta se creó, pero no se pudo iniciar sesión. Entra y activa el pago en Ajustes.', 'aviso');
+        window.location.href = '/barbero/ajustes';
+        return;
+      }
+
+      // Datos fiscales para la factura con IVA. La dirección fiscal, si no
+      // se indica, cae a la de envío.
+      const fiscal = await supabase
+        .from('barberias')
+        .update({
+          nif: form.nif.trim().toUpperCase(),
+          razon_social: form.razonSocial.trim() || form.nombre.trim(),
+          direccion_fiscal: form.direccionFiscal.trim() || form.direccion.trim(),
+          cp_fiscal: form.cpFiscal.trim() || form.cp.trim(),
+          ciudad_fiscal: form.ciudadFiscal.trim() || form.ciudad.trim(),
+          pais_fiscal: 'ES',
+        })
+        .eq('id', alta.barberia_id);
+      if (fiscal.error) {
+        toast('No se pudieron guardar los datos fiscales. Revísalos en Ajustes antes de pagar.', 'aviso');
         window.location.href = '/barbero/ajustes';
         return;
       }
@@ -157,7 +184,13 @@ export default function AltaNegocio() {
 
         <Rule className="my-7" />
 
-        <div className="space-y-4">
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void enviar();
+          }}
+        >
           <Field label="Nombre del negocio" requerido>
             <input
               value={form.nombre}
@@ -284,6 +317,58 @@ export default function AltaNegocio() {
             />
           </Field>
 
+          <Rule className="my-2" />
+          <Eyebrow>Factura</Eyebrow>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="NIF / CIF" requerido hint="para la factura con IVA">
+              <input
+                value={form.nif}
+                onChange={(e) => set('nif', e.target.value)}
+                className={inputClases}
+                placeholder="12345678Z"
+                autoComplete="off"
+              />
+            </Field>
+            <Field label="Razón social" hint="si es distinta del nombre comercial">
+              <input
+                value={form.razonSocial}
+                onChange={(e) => set('razonSocial', e.target.value)}
+                className={inputClases}
+                placeholder="Tu nombre o sociedad"
+                autoComplete="organization"
+              />
+            </Field>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Field label="Dirección fiscal" hint="si es distinta de la de envío">
+              <input
+                value={form.direccionFiscal}
+                onChange={(e) => set('direccionFiscal', e.target.value)}
+                className={inputClases}
+                placeholder="Calle, número"
+              />
+            </Field>
+            <Field label="CP fiscal">
+              <input
+                value={form.cpFiscal}
+                onChange={(e) => set('cpFiscal', e.target.value)}
+                className={inputClases}
+                inputMode="numeric"
+                placeholder="28013"
+              />
+            </Field>
+            <Field label="Ciudad fiscal">
+              <input
+                value={form.ciudadFiscal}
+                onChange={(e) => set('ciudadFiscal', e.target.value)}
+                className={inputClases}
+                placeholder="Madrid"
+              />
+            </Field>
+          </div>
+
           <Field
             label="Enlace de reseñas de Google"
             hint="opcional; con él tu compañero pedirá reseñas"
@@ -310,6 +395,7 @@ export default function AltaNegocio() {
               </div>
               <div className="flex items-center gap-3">
                 <button
+                  type="button"
                   onClick={() => set('extras', Math.max(0, form.extras - MINIMO_PEDIDO))}
                   className="inline-flex size-7 items-center justify-center rounded-[2px] border border-line text-[15px] text-ink-soft"
                   aria-label="Quitar cinco"
@@ -318,6 +404,7 @@ export default function AltaNegocio() {
                 </button>
                 <span className="num w-8 text-center font-serif text-[18px] text-ink">{total}</span>
                 <button
+                  type="button"
                   onClick={() => set('extras', form.extras + MINIMO_PEDIDO)}
                   className="inline-flex size-7 items-center justify-center rounded-[2px] border border-line text-[15px] text-ink-soft"
                   aria-label="Añadir cinco"
@@ -382,7 +469,7 @@ export default function AltaNegocio() {
             </p>
           </div>
 
-          <Btn className="w-full" onClick={() => void enviar()} disabled={!valido || ocupado}>
+          <Btn type="button" className="w-full" onClick={() => void enviar()} disabled={!valido || ocupado}>
             {ocupado ? 'Creando…' : 'Crear mi negocio y pagar'}
             {!ocupado && <ArrowRight size={14} />}
           </Btn>
@@ -391,7 +478,7 @@ export default function AltaNegocio() {
             Al pagar se crean tu panel, tu página de reservas y tus llaveros. Te los enviamos a la
             dirección que has puesto, en toda España, sin coste añadido.
           </p>
-        </div>
+        </form>
       </div>
     </div>
   );
