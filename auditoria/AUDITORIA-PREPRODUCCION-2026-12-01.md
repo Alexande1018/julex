@@ -16,7 +16,7 @@ JULEX **no está listo para abrirse a establecimientos reales de pago en su esta
 
 El producto y la base de datos están mucho más maduros de lo que suele encontrarse en un SaaS en esta fase: la web carga, el esquema tiene RLS real, el aislamiento entre locales funciona y la suite automatizada pasa. Pero el negocio de cobrar no está cerrado:
 
-1. **No hay evidencia de que se haya completado un pago real.** El camino `alta → Stripe → webhook → local al día → factura` está desplegado, pero no se ha ejercitado de principio a fin.
+1. **En esta auditoría no hay evidencia de un pago real completado.** El propietario indica que ya lo ha probado; no se ha re-verificado aquí. El camino `alta → Stripe → webhook → local al día → factura` está desplegado, pero la auditoría no lo ha ejercitado de principio a fin.
 2. **Hay dos fugas de cobro verificables por diseño:** un local puede nacer `al_dia` sin fecha de pago y quedar gratis para siempre; y un segundo checkout puede cobrar otra vez la primera mensualidad sin dar nada a cambio.
 3. **La facturación B2B no se puede emitir correctamente:** no se recoge el NIF/CIF ni la dirección fiscal del negocio, y el cliente de Stripe solo lleva nombre y correo.
 4. **Se crean pedidos físicos de llaveros antes de cobrar**, sin captcha ni límite en el alta pública.
@@ -559,7 +559,7 @@ Eso no significa que JULEX sea una maqueta. Significa que **hoy se puede enseña
 
 La condición para levantar el NO LISTO no es “arreglar la web”. Es cerrar estos ocho puntos, con evidencia:
 
-1. Un pago real completado de principio a fin, con factura y activación.
+1. Un pago real completado de principio a fin, con factura y activación (el propietario indica que ya lo probó; falta adjuntar la evidencia y verificar la activación).
 2. Ningún camino de doble cobro (prueba de dos intentos).
 3. Ningún camino de local gratis (`crear_local` y admin cerrados).
 4. Factura con NIF y dirección fiscal del cliente.
