@@ -115,8 +115,14 @@ Deno.serve(async (req) => {
     if (accion === 'activar') {
       if (item) return json({ estado: 'ok', pagada: true, mensaje: 'Ya estaba activo.' });
 
+      // El ítem nuevo tiene que llevar el mismo IVA que la cuota principal:
+      // la suscripción se creó con la tarifa manual del 21 %, no con
+      // impuesto automático. La cuota de Escaparate es 5 € + IVA.
+      const iva = Deno.env.get('STRIPE_TAX_IVA');
+      const item: Record<string, unknown> = { price: precio, quantity: 1 };
+      if (iva) item.tax_rates = [iva];
       await stripe.subscriptions.update(sus.stripe_subscription_id, {
-        items: [{ price: precio, quantity: 1 }],
+        items: [item as never],
         proration_behavior: 'create_prorations',
       });
       await admin.rpc('wa_escaparate_pagado', { p_barberia: barberiaId, p_activa: true });
