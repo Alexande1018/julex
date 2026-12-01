@@ -6,7 +6,7 @@ import { TIPOS, vocabulario } from '../lib/vocabulario';
 import type { TipoNegocio } from '../lib/types';
 import { haySupabase, supabase } from '../lib/supabase';
 import { fmtEuros } from '../lib/format';
-import { CUOTA_MENSUAL, IVA, LLAVEROS_INCLUIDOS, PRECIO_LLAVERO } from '../lib/precios';
+import { CUOTA_MENSUAL, IVA, LLAVEROS_INCLUIDOS, MINIMO_PEDIDO, PRECIO_LLAVERO } from '../lib/precios';
 
 const PROVINCIAS = [
   'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz', 'Barcelona', 'Burgos', 'Cáceres',
@@ -35,13 +35,16 @@ export default function AltaNegocio() {
     ciudad: '',
     provincia: 'Madrid',
     telefono: '',
+    extras: 0,
   });
   const [acepta, setAcepta] = useState(false);
   const [ocupado, setOcupado] = useState(false);
 
   const v = vocabulario(form.tipo);
-  const total = LLAVEROS_INCLUIDOS;
-  const sinIva = CUOTA_MENSUAL;
+  const total = LLAVEROS_INCLUIDOS + form.extras;
+  const extrasCobro = total - LLAVEROS_INCLUIDOS;
+  const material = extrasCobro * PRECIO_LLAVERO;
+  const sinIva = CUOTA_MENSUAL + material;
 
   const set = (k: keyof typeof form, valor: string | number) =>
     setForm((f) => ({ ...f, [k]: valor }));
@@ -105,7 +108,9 @@ export default function AltaNegocio() {
         return;
       }
 
-      const pago = await supabase.functions.invoke('stripe-checkout', { body: {} });
+      const pago = await supabase.functions.invoke('stripe-checkout', {
+        body: { origen: 'alta' },
+      });
       if (pago.error) throw new Error(pago.error.message);
       if (pago.data?.url) {
         window.location.href = pago.data.url as string;
@@ -273,12 +278,39 @@ export default function AltaNegocio() {
           <Rule className="my-2" />
 
           <div className="rounded-[3px] border border-line bg-paper px-3.5 py-3">
-            <p className="text-[12px] font-semibold text-ink">
-              {LLAVEROS_INCLUIDOS} llaveros incluidos
-            </p>
-            <p className="mt-0.5 text-[10.5px] leading-relaxed text-muted">
-              Van gratis con el alta. Si más adelante necesitas más, los pides desde tu panel de 5 en
-              5 y se cobran a {fmtEuros(PRECIO_LLAVERO)} cada uno.
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-[12px] font-semibold text-ink">Llaveros</p>
+                <p className="mt-0.5 text-[10.5px] text-muted">
+                  {LLAVEROS_INCLUIDOS} incluidos, gratis · los de más, {fmtEuros(PRECIO_LLAVERO)} cada
+                  uno
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => set('extras', Math.max(0, form.extras - MINIMO_PEDIDO))}
+                  className="inline-flex size-7 items-center justify-center rounded-[2px] border border-line text-[15px] text-ink-soft"
+                  aria-label="Quitar cinco"
+                >
+                  −
+                </button>
+                <span className="num w-8 text-center font-serif text-[18px] text-ink">{total}</span>
+                <button
+                  onClick={() => set('extras', form.extras + MINIMO_PEDIDO)}
+                  className="inline-flex size-7 items-center justify-center rounded-[2px] border border-line text-[15px] text-ink-soft"
+                  aria-label="Añadir cinco"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            {extrasCobro > 0 && (
+              <p className="mt-2 text-[10.5px] leading-relaxed text-clay">
+                {extrasCobro} de más: {fmtEuros(material)} una sola vez, en este mismo pago.
+              </p>
+            )}
+            <p className="mt-1 text-[10px] text-faint">
+              También puedes pedirlos después desde tu panel, de 5 en 5.
             </p>
           </div>
 
@@ -307,6 +339,12 @@ export default function AltaNegocio() {
               <span className="text-[12px] text-muted">Primera mensualidad</span>
               <span className="num text-[13px] text-ink">{fmtEuros(CUOTA_MENSUAL)}</span>
             </div>
+            {extrasCobro > 0 && (
+              <div className="mt-1 flex items-baseline justify-between">
+                <span className="text-[12px] text-muted">{extrasCobro} llaveros de más</span>
+                <span className="num text-[13px] text-ink">{fmtEuros(material)}</span>
+              </div>
+            )}
             <div className="mt-1 flex items-baseline justify-between">
               <span className="text-[12px] text-muted">IVA 21 %</span>
               <span className="num text-[13px] text-ink">{fmtEuros(sinIva * IVA)}</span>

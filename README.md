@@ -515,9 +515,10 @@ las suyas: `/local/<slug>/legal`, `/privacidad`, `/reservas` y `/fidelizacion`, 
 correo legales (se piden al crear el local y se editan en Ajustes).
 
 **Precio publicado.** No hay alta: al contratar se paga la **primera mensualidad de 25 € + IVA**, que
-incluye **10 llaveros** (su material no se cobra). Después, la cuota es de **25 €/mes + IVA, plana**:
+incluye **10 llaveros** (su material no se cobra). En la misma pantalla de alta se pueden añadir más
+llaveros de 5 en 5, y se cobran en ese primer pago. Después, la cuota es de **25 €/mes + IVA, plana**:
 no sube con los llaveros. A partir de ahí, cada llavero que se pida cuesta **2 € + IVA una sola vez**
-(el material), en pedidos de **5 en 5 llaveros como mínimo**; el cargo se apunta solo en
+(el material), siempre en pedidos de **5 en 5 llaveros como mínimo**; el cargo se apunta solo en
 `cargos_llavero` al crear los llaveros y se marca cobrado desde la ficha del local. El panel del
 administrador ofrece lotes de 5 y de 10. Los tres números viven en `src/lib/precios.ts`, en la
 migración `0043_precios_25.sql` y en los precios de Stripe: se cambian juntos o no se cambian.
@@ -536,11 +537,12 @@ se marca `suspendido` y vuelve al pagar. Desde la ficha del local, el administra
 pagado (`marcar_pagado`) o suspende a mano con una nota (`suspender_local`). La suspensión manual no
 la revierte el barrido.
 
-**Alta a distancia.** `/alta` es pública: el negocio rellena sus datos y la dirección de envío, y
-paga en el mismo flujo con Stripe. La función `crear_alta_publica` crea la cuenta con el correo ya
-confirmado, siembra servicios, sillón y horario, y genera los **10 llaveros** incluidos, sin asignar.
-El pago cobra solo la primera mensualidad de 25 € + IVA; los llaveros de más se piden después desde
-el panel, de 5 en 5. La dirección queda en la ficha del local, en el panel del administrador.
+**Alta a distancia.** `/alta` es pública: el negocio rellena sus datos y la dirección de envío, elige
+cuántos llaveros quiere (10 incluidos y, si quiere más, de 5 en 5) y paga en el mismo flujo con
+Stripe. La función `crear_alta_publica` crea la cuenta con el correo ya confirmado, siembra
+servicios, sillón y horario, y genera los llaveros sin asignar. El pago cobra la primera mensualidad
+de 25 € + IVA y, si añadió llaveros de más, su material a 2 € + IVA cada uno. La dirección queda en
+la ficha del local, en el panel del administrador.
 
 **Clientes perdidos.** El panel lista a quien lleva más de 60 días sin venir. Cada uno tiene dos
 salidas: **«Baja»** manda una petición al administrador (`peticiones_admin`) para que retire el

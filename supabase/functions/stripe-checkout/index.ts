@@ -37,6 +37,16 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
 
   try {
+    // El alta manda su origen para que el primer pago incluya los llaveros
+    // que el negocio pida de más; activar el pago desde Ajustes no los cobra.
+    let cuerpo: { origen?: string } = {};
+    try {
+      cuerpo = await req.json();
+    } catch {
+      /* sin cuerpo */
+    }
+    const desdeAlta = cuerpo.origen === 'alta';
+
     const token = req.headers.get('Authorization')?.replace('Bearer ', '');
     if (!token) return json({ error: 'sin_sesion' }, 401);
 
@@ -62,6 +72,18 @@ Deno.serve(async (req) => {
       .select('nombre, correo_legal, tipo')
       .eq('id', barberiaId)
       .single();
+
+    // En el alta, los llaveros que el negocio pidió de más se cobran aquí.
+    // Desde Ajustes no: el material va con los pedidos.
+    let extras = 0;
+    if (desdeAlta) {
+      const { count } = await admin
+        .from('llaveros')
+        .select('id', { count: 'exact', head: true })
+        .eq('barberia_id', barberiaId)
+        .neq('estado', 'retirado');
+      extras = Math.max(0, (count ?? 0) - LLAVEROS_INCLUIDOS);
+    }
 
     const { data: sus } = await admin
       .from('suscripciones')
@@ -97,6 +119,15 @@ Deno.serve(async (req) => {
           // El IVA va en la línea: el precio está sin impuestos.
           tax_rates: [Deno.env.get('STRIPE_TAX_IVA')!],
         },
+        ...(extras > 0
+          ? [
+              {
+                price: Deno.env.get('STRIPE_PRICE_LLAVERO')!,
+                quantity: extras,
+                tax_rates: [Deno.env.get('STRIPE_TAX_IVA')!],
+              },
+            ]
+          : []),
       ],
       payment_intent_data: {
         setup_future_usage: 'off_session',
@@ -113,7 +144,8 @@ Deno.serve(async (req) => {
       metadata: {
         barberia_id: barberiaId,
         tipo: 'alta',
-        cantidad: String(LLAVEROS_INCLUIDOS),
+        cantidad: String(LLAVEROS_INCLUIDOS + extras),
+        extras: String(extras),
       },
       success_url: `${origen}/barbero/ajustes?pago=ok`,
       cancel_url: `${origen}/barbero/ajustes?pago=cancelado`,
