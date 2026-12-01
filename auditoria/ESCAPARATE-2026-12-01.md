@@ -1,6 +1,6 @@
 # JULEX · Escaparate
 
-**Rama:** `escaparate` (fusionada a `main`) · **Fecha:** 1 de diciembre de 2026 · **Estado:** **desplegado en producción**; complemento listo, sin suscripción activa todavía.
+**Rama:** `escaparate` (fusionada a `main`) · **Fecha:** 1 de diciembre de 2026 · **Estado:** **desplegado en producción**; complemento listo y **Barbería Pablo con acceso de prueba publicado**, sin cobro.
 
 ---
 
@@ -145,7 +145,19 @@ Pruebas de base de datos incluidas en `tests/esquema.mjs`:
 | Web | CI en verde (`61fa2c2`, `93f2d5e`, `50d4f93`, `5751765`). `/local/:slug` y `/barbero/escaparate` publicados. |
 | Escaparate público | Probado con **Barbería Pablo** activada/publicada temporalmente: carga con datos reales de servicios, equipo, horarios y huecos. **Retirada** después (`escaparate_activo=false`, `publicado=false`). |
 | Panel del propietario | Verificado en producción con la sesión del dueño. Para un local sin suscripción Stripe (Barbería Pablo), el botón de alta queda desactivado y explica que hace falta tarjeta. |
-| Datos de prueba | Descripción y portada de la prueba borradas; los 3 locales quedan con `escaparate_activo=false` y `publicado=false`. |
+| Datos de prueba | La prueba temporal de Barbería Pablo se retiró y después se le dio **acceso de prueba** (ver abajo). Los otros dos locales siguen con `escaparate_activo=false` y `publicado=false`. |
+
+### Acceso de prueba de Barbería Pablo
+
+Barbería Pablo es un local de demostración y **no debe pagar** el complemento. Se le ha concedido acceso desde el servidor:
+
+- `barberias.escaparate_activo = true` y `publicado = true`.
+- No se ha creado ningún ítem ni suscripción en Stripe: **0 suscripciones**, ningún cobro.
+- `stripe-escaparate` detecta que hay acceso activo sin suscripción y devuelve `cortesia=true`; el panel muestra **«Acceso de prueba»**, el aviso de que no se cobra y **oculta «Dar de baja»**.
+- El propietario puede publicar, editar, subir fotos, promociones y configurar recomendaciones; no puede activarse el complemento por su cuenta (el trigger de `escaparate_activo` lo impide).
+- Se han cargado contenido de demostración: descripción, portada, dos trabajos y una promoción. Se pueden editar o retirar desde el panel.
+- URL pública: `https://julex.app/local/barberia-pablo`.
+- Si algún día se conecta una suscripción de Stripe a este local y no incluye el ítem de Escaparate, el webhook podría desactivar el acceso; para una cortesía permanente habría que añadir una marca específica. Hoy no hay suscripción y no hay eventos que lo apaguen.
 
 **Incidencia encontrada y corregida:** el service worker cacheaba el `index.html` de la SPA como si fuera un `.js` cuando un chunk aún no estaba desplegado, y la ruta quedaba en blanco. Se corrigió en `public/sw.js` (no cachear HTML para assets, `CACHE v32`, navegación con `cache: 'no-store'`) y `src/main.tsx` (recarga al cambiar el controlador). Commit `50d4f93`.
 
@@ -213,11 +225,11 @@ Capturas de la demo (datos ficticios, sin datos de clientes reales):
 ![Portada con Escaparate](evidencias/2026-12-01-escaparate/landing.png)
 
 ### Verificación en producción
-Escaparate público de Barbería Pablo, activado temporalmente para la prueba y retirado después:
+Barbería Pablo, ya publicada con **acceso de prueba** (sin cobro):
 
-![Escaparate en producción](evidencias/2026-12-01-escaparate/escaparate-produccion.png)
+![Escaparate de Barbería Pablo](evidencias/2026-12-01-escaparate/escaparate-pablo-gratis.png)
 
-Panel del propietario en producción, con el alta desactivada porque el local no tiene suscripción de Stripe:
+Panel del propietario en producción, con **Acceso de prueba** y sin «Dar de baja»:
 
 ![Panel en producción](evidencias/2026-12-01-escaparate/mi-escaparate-produccion.png)
 
@@ -247,6 +259,6 @@ Panel del propietario en producción, con el alta desactivada porque el local no
 
 **Implementación:** completa, fusionada a `main` y desplegada.
 
-**Producción:** migración `0049` aplicada; `stripe-escaparate` y `stripe-webhook` desplegadas; precio live de 5 €/mes + IVA creado; web publicada. Escaparate público y panel del propietario verificados. Los 3 locales existentes quedan sin publicar y sin complemento activo.
+**Producción:** migración `0049` aplicada; `stripe-escaparate` y `stripe-webhook` desplegadas; precio live de 5 €/mes + IVA creado; web publicada. Escaparate público y panel del propietario verificados. **Barbería Pablo queda publicada con acceso de prueba, sin cobro**; los otros dos locales siguen sin publicar y sin complemento activo.
 
-**Para considerarlo cerrado:** una suscripción real que contrate el complemento, la prueba de cobro/factura/baja, dos locales publicados para ver la red y la revisión legal. Los bloqueos de copias/SMTP de la auditoría principal siguen vigentes.
+**Para considerarlo cerrado:** una suscripción real que contrate el complemento, la prueba de cobro/factura/baja, un segundo local publicado con coordenadas para ver la red y la revisión legal. Barbería Pablo ya está publicada en acceso de prueba. Los bloqueos de copias/SMTP de la auditoría principal siguen vigentes.
