@@ -1,9 +1,10 @@
 // JULEX · Checkout del alta y la suscripción
 //
 // El barbero entra desde Ajustes; la función cobra la primera mensualidad
-// (25 €) y el material de los llaveros que pasan de 10, y guarda la tarjeta
-// para la suscripción, que se crea en el webhook con 30 días de prueba: el
-// primer mes ya está pagado aquí.
+// (25 €) con los 10 llaveros incluidos y guarda la tarjeta para la
+// suscripción, que se crea en el webhook con 30 días de prueba: el primer
+// mes ya está pagado aquí. El material de los llaveros de más no se cobra
+// aquí: se apunta cuando se piden, de 5 en 5.
 
 import Stripe from 'npm:stripe@16.12.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4';
@@ -62,26 +63,11 @@ Deno.serve(async (req) => {
       .eq('id', barberiaId)
       .single();
 
-    // Todos los llaveros del local, no solo los activos: al darse de alta
-    // todavía no hay ninguno asignado y la cuota ya cuenta.
-    const { count } = await admin
-      .from('llaveros')
-      .select('id', { count: 'exact', head: true })
-      .eq('barberia_id', barberiaId)
-      .neq('estado', 'retirado');
-
-    const total = count ?? 0;
-
     const { data: sus } = await admin
       .from('suscripciones')
-      .select('stripe_customer_id, stripe_subscription_id')
+      .select('stripe_customer_id')
       .eq('barberia_id', barberiaId)
       .maybeSingle();
-
-    // El material solo se cobra la primera vez. Si la suscripción ya existió
-    // (aunque después se cancelara), esos llaveros ya se pagaron.
-    const yaTuvoSuscripcion = Boolean(sus?.stripe_subscription_id);
-    const extras = yaTuvoSuscripcion ? 0 : Math.max(0, total - LLAVEROS_INCLUIDOS);
 
     let cliente = sus?.stripe_customer_id as string | undefined;
     if (!cliente) {
@@ -111,15 +97,6 @@ Deno.serve(async (req) => {
           // El IVA va en la línea: el precio está sin impuestos.
           tax_rates: [Deno.env.get('STRIPE_TAX_IVA')!],
         },
-        ...(extras > 0
-          ? [
-              {
-                price: Deno.env.get('STRIPE_PRICE_LLAVERO')!,
-                quantity: extras,
-                tax_rates: [Deno.env.get('STRIPE_TAX_IVA')!],
-              },
-            ]
-          : []),
       ],
       payment_intent_data: {
         setup_future_usage: 'off_session',
@@ -136,8 +113,7 @@ Deno.serve(async (req) => {
       metadata: {
         barberia_id: barberiaId,
         tipo: 'alta',
-        cantidad: String(total),
-        extras: String(extras),
+        cantidad: String(LLAVEROS_INCLUIDOS),
       },
       success_url: `${origen}/barbero/ajustes?pago=ok`,
       cancel_url: `${origen}/barbero/ajustes?pago=cancelado`,
