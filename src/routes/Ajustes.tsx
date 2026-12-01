@@ -1170,13 +1170,22 @@ export default function Ajustes() {
         {invitado && (
           <div className="mt-3 rounded-[3px] border border-sage/40 bg-sage/10 px-3.5 py-3">
             <p className="text-[11.5px] font-semibold text-ink">Cuenta creada para {invitado.email}</p>
-            <p className="mt-1 text-[11px] text-ink-soft">
-              Contraseña temporal: <code className="font-mono text-[12px]">{invitado.password_temporal}</code>
-            </p>
-            <p className="mt-1 text-[10.5px] text-muted">
-              Compártela por un canal privado. Puede cambiarla con «¿Olvidaste tu contraseña?» en la
-              pantalla de acceso.
-            </p>
+            {invitado.password_temporal ? (
+              <>
+                <p className="mt-1 text-[11px] text-ink-soft">
+                  Contraseña temporal:{' '}
+                  <code className="font-mono text-[12px]">{invitado.password_temporal}</code>
+                </p>
+                <p className="mt-1 text-[10.5px] text-muted">
+                  Compártela por un canal privado. Puede cambiarla con «¿Olvidaste tu contraseña?» en
+                  la pantalla de acceso.
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-[11px] text-ink-soft">
+                Esa cuenta ya existía. Que entre con su contraseña o la recupere desde el acceso.
+              </p>
+            )}
           </div>
         )}
       </section>
