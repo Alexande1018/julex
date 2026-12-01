@@ -90,6 +90,16 @@ npm run preflight      # proyecto, tablas, funciones y bucket de logos
   citas ajenas (`cancelar_cita`), **editar teléfono, preferencias y consentimientos opcionales**
   (`actualizar_mis_datos`, que nunca toca el consentimiento de datos) y **pedir la baja**
   (`solicitar_baja`, que deja constancia al local).
+- `0050_editar_cita.sql`: `editar_cita()` cambia hora, servicio, puesto y profesional de una cita
+  abierta desde la agenda. No valida el horario de apertura a propósito (el dueño puede apretar una
+  cita en el descanso), pero rechaza pisar otra cita del mismo puesto y los bloqueos de agenda.
+- `0051_espera_publica.sql`: `pedir_espera()` es la puerta pública de la lista de espera que ya
+  existía. Apunta nombre, teléfono, servicio, ventana de fechas y franja; no crea clientes.
+- `0052_series.sql`: `crear_serie()` crea la cita y sus repeticiones cada 1–4 semanas en el mismo
+  puesto y con el mismo profesional. Si una fecha está ocupada, la salta y la devuelve en `saltadas`.
+
+Las tres últimas son aditivas. En un proyecto ya en marcha hay que aplicarlas antes de usar la
+edición, la lista de espera pública y las series; el resto de la app sigue funcionando sin ellas.
 
 ### Privacidad del enlace del cliente
 
@@ -461,9 +471,18 @@ Todo esto se ejecuta, muta datos y **sobrevive a recargar** (localStorage `julex
 - Servicio → día → hora → confirmación, en una sola pantalla.
 - Huecos reales según el horario del local (por defecto 10:00–20:00 cada 30 min), sin solapar con citas existentes, respetando la duración del servicio y sin horas pasadas.
 - Elige por defecto el primer día con hueco. La cita nace **pendiente** y con su origen (`qr`, `web`, `llavero`, `manual`).
+- Si el día no tiene huecos, **«Avísame si queda un hueco»**: el cliente deja nombre, teléfono,
+  ventana de fechas y franja, y entra en la misma lista de espera que usa el asistente. No es una
+  cita y no reserva nada.
 
 **Agenda, panel y ajustes**
 - Agenda por día con estados y acciones (confirmar, no vino, cancelar, nueva cita manual).
+- **Editar una cita** (hora, día, servicio, puesto y profesional) sin salir del calendario; avisa si
+  el puesto está ocupado.
+- **Citas recurrentes**: «cada 2 semanas, 6 citas» en el mismo puesto y profesional; las fechas
+  ocupadas se saltan y se avisa. Cada cita muestra su serie y se puede cancelar la serie entera.
+- **Lista de espera del día** en la agenda: quién espera, para qué servicio y en qué fechas, con
+  «Dar cita» (crea la ficha si hace falta), «Avisar» por WhatsApp y «Quitar».
 - Panel: clientes, llaveros activos, citas del mes, ingresos, gráfico de 8 semanas, origen de citas e inactivos +30 días con recordatorio.
 - Ajustes: **logo del local** (subida, recorte automático a 512 px y borrado), nombre, teléfono, dirección, color de marca, **horario** (días abiertos, hora de apertura y cierre y descanso, guardado de la semana entera), meta de fidelización, precios y duraciones, cuota calculada, exportación, reinicio de demo y cierre de sesión.
 

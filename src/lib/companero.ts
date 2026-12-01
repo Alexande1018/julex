@@ -428,7 +428,11 @@ export function calcularImpacto(
 }
 
 /** Enlace de WhatsApp con el mensaje ya escrito; sale del número del local. */
-export function enlaceWhatsapp(cliente: Cliente, mensaje: string): string {
-  const tel = telefonoWa(cliente.telefono);
+export function enlaceWhatsappTelefono(telefono: string, mensaje: string): string {
+  const tel = telefonoWa(telefono);
   return tel ? `https://wa.me/${tel}?text=${encodeURIComponent(mensaje)}` : '';
+}
+
+export function enlaceWhatsapp(cliente: Cliente, mensaje: string): string {
+  return enlaceWhatsappTelefono(cliente.telefono, mensaje);
 }

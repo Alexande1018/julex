@@ -1935,6 +1935,237 @@ async function main() {
   ok(anonNoLee, 'La tabla de configuración no se expone a un anónimo');
   ok(anonPublico !== null, 'El escaparate público sí se puede leer sin cuenta');
 
+  /* ------------------------------------------------------------------ */
+  /* Agenda: editar una cita, series y lista de espera                  */
+  /* ------------------------------------------------------------------ */
+
+  await db.query(`select set_config('test.uid', $1, false)`, [dueno]);
+
+  const sillaAgenda = (
+    await db.query(`select id from sillas where barberia_id = $1 and activa order by orden limit 1`, [
+      barberiaId,
+    ])
+  ).rows[0].id;
+  const servicioAgenda = (
+    await db.query(`select id, minutos from servicios where barberia_id = $1 order by orden limit 1`, [
+      barberiaId,
+    ])
+  ).rows[0];
+  const clienteAgenda = (
+    await db.query(
+      `insert into clientes (barberia_id, codigo, nombre, telefono)
+       values ($1, 'P-9101', 'Agenda Uno', '611222333') returning id`,
+      [barberiaId],
+    )
+  ).rows[0].id;
+
+  const citaMover = (
+    await db.query(
+      `insert into citas (barberia_id, cliente_id, servicio_id, inicio, estado, silla_id)
+       values ($1, $2, $3, ((current_date + 10) + time '10:00') at time zone 'Europe/Madrid',
+               'confirmada', $4)
+       returning id`,
+      [barberiaId, clienteAgenda, servicioAgenda.id, sillaAgenda],
+    )
+  ).rows[0].id;
+
+  const movida = await db.query(
+    `select editar_cita(
+       $1,
+       ((current_date + 11) + time '11:00') at time zone 'Europe/Madrid',
+       $2,
+       $3
+     ) as ok`,
+    [citaMover, servicioAgenda.id, sillaAgenda],
+  );
+  ok(movida.rows[0].ok === true, 'editar_cita() mueve una cita abierta');
+
+  const movimiento = (
+    await db.query(
+      `select (inicio at time zone 'Europe/Madrid')::time as hora,
+              (inicio at time zone 'Europe/Madrid')::date as dia
+         from citas where id = $1`,
+      [citaMover],
+    )
+  ).rows[0];
+  ok(
+    String(movimiento.hora).startsWith('11:00'),
+    'La cita queda a la hora nueva',
+    JSON.stringify(movimiento),
+  );
+  ok(
+    (await db.query(`select (inicio at time zone 'Europe/Madrid')::date = current_date + 11 as d from citas where id = $1`, [citaMover])).rows[0].d === true,
+    'Y en el día nuevo',
+  );
+
+  const intrusa = (
+    await db.query(
+      `insert into citas (barberia_id, cliente_id, servicio_id, inicio, estado, silla_id)
+       values ($1, $2, $3, ((current_date + 12) + time '11:00') at time zone 'Europe/Madrid',
+               'confirmada', $4)
+       returning id`,
+      [barberiaId, clienteAgenda, servicioAgenda.id, sillaAgenda],
+    )
+  ).rows[0].id;
+
+  let pisada = false;
+  try {
+    await db.query(
+      `select editar_cita(
+         $1,
+         ((current_date + 12) + time '11:00') at time zone 'Europe/Madrid',
+         $2,
+         $3
+       )`,
+      [citaMover, servicioAgenda.id, sillaAgenda],
+    );
+  } catch {
+    pisada = true;
+  }
+  ok(pisada, 'editar_cita() no deja pisar otra cita del mismo puesto');
+
+  /* Series: misma hora cada dos semanas, mismo puesto */
+  const serie = (
+    await db.query(
+      `select crear_serie(
+         $1, $2, ((current_date + 20) + time '16:00') at time zone 'Europe/Madrid',
+         2, 3, $3
+       ) as r`,
+      [clienteAgenda, servicioAgenda.id, sillaAgenda],
+    )
+  ).rows[0].r;
+  ok(
+    Array.isArray(serie?.creadas) && serie.creadas.length === 3 && serie.saltadas.length === 0,
+    'crear_serie() crea las tres citas',
+    JSON.stringify(serie),
+  );
+  const deSerie = (
+    await db.query(
+      `select count(*)::int as n,
+              count(distinct serie_id)::int as series,
+              count(distinct silla_id)::int as puestos,
+              count(distinct serie_cada_semanas)::int as cadas
+         from citas where serie_id = $1`,
+      [serie.serie_id],
+    )
+  ).rows[0];
+  ok(
+    deSerie.n === 3 && deSerie.series === 1 && deSerie.puestos === 1 && deSerie.cadas === 1,
+    'Las tres comparten serie, puesto y cadencia',
+    JSON.stringify(deSerie),
+  );
+  const fechasSerie = (
+    await db.query(
+      `select (inicio at time zone 'Europe/Madrid')::date - current_date as d
+         from citas where serie_id = $1 order by inicio`,
+      [serie.serie_id],
+    )
+  ).rows.map((r) => r.d);
+  ok(
+    fechasSerie.join(',') === '20,34,48',
+    'Las citas caen cada 14 días',
+    fechasSerie.join(','),
+  );
+
+  /* Una fecha ocupada se salta, no rompe la serie */
+  const choque = (
+    await db.query(
+      `insert into citas (barberia_id, cliente_id, servicio_id, inicio, estado, silla_id)
+       values ($1, $2, $3, ((current_date + 36) + time '17:00') at time zone 'Europe/Madrid',
+               'confirmada', $4)
+       returning id`,
+      [barberiaId, clienteAgenda, servicioAgenda.id, sillaAgenda],
+    )
+  ).rows[0].id;
+  const serieCorta = (
+    await db.query(
+      `select crear_serie(
+         $1, $2, ((current_date + 22) + time '17:00') at time zone 'Europe/Madrid',
+         2, 3, $3
+       ) as r`,
+      [clienteAgenda, servicioAgenda.id, sillaAgenda],
+    )
+  ).rows[0].r;
+  ok(
+    serieCorta?.creadas?.length === 2 && serieCorta?.saltadas?.length === 1,
+    'La fecha ocupada se salta y la serie sigue',
+    JSON.stringify(serieCorta),
+  );
+
+  /* Lista de espera pública */
+  await db.exec(`set role anon`);
+  const apuntada = (
+    await db.query(
+      `select pedir_espera(
+         'barberia-paco', $1, current_date + 1, current_date + 7,
+         'Espera Uno', '622222222', 'cualquiera'
+       ) as r`,
+      [servicioAgenda.id],
+    )
+  ).rows[0].r;
+  ok(apuntada?.apuntado === true && Number(apuntada?.puesto) === 1, 'pedir_espera() apunta al cliente', JSON.stringify(apuntada));
+
+  let anonNoVeEspera = null;
+  try {
+    anonNoVeEspera = Number((await db.query(`select count(*)::int as n from lista_espera`)).rows[0].n);
+  } catch {
+    anonNoVeEspera = 0;
+  }
+  ok(anonNoVeEspera === 0, 'La lista de espera no se expone a un anónimo');
+  await db.exec(`reset role`);
+
+  const enEspera = (
+    await db.query(
+      `select id, estado, telefono, desde, hasta from lista_espera where barberia_id = $1`,
+      [barberiaId],
+    )
+  ).rows[0];
+  ok(
+    enEspera?.estado === 'esperando' && enEspera?.telefono === '622222222',
+    'La espera queda viva y con el teléfono normalizado',
+    JSON.stringify(enEspera),
+  );
+
+  const citaQueLibra = (
+    await db.query(
+      `insert into citas (barberia_id, cliente_id, servicio_id, inicio, estado, silla_id)
+       values ($1, $2, $3, ((current_date + 2) + time '10:00') at time zone 'Europe/Madrid',
+               'confirmada', $4)
+       returning id, inicio`,
+      [barberiaId, clienteAgenda, servicioAgenda.id, sillaAgenda],
+    )
+  ).rows[0];
+  await db.query(`update citas set estado = 'cancelada' where id = $1`, [citaQueLibra.id]);
+
+  const trasCancelar = (
+    await db.query(`select estado from lista_espera where id = $1`, [enEspera.id])
+  ).rows[0];
+  const oferta = (
+    await db.query(
+      `select count(*)::int as n, min(inicio) as inicio
+         from lista_espera_oferta where espera_id = $1 and estado = 'pendiente'`,
+      [enEspera.id],
+    )
+  ).rows[0];
+  ok(trasCancelar?.estado === 'ofrecido' && oferta.n === 1, 'Una cancelación ofrece el hueco al primero de la lista');
+  ok(
+    new Date(oferta.inicio).getTime() === new Date(citaQueLibra.inicio).getTime(),
+    'La oferta apunta a la hora que se liberó',
+  );
+
+  let telefonoMalo = false;
+  await db.exec(`set role anon`);
+  try {
+    await db.query(
+      `select pedir_espera('barberia-paco', $1, current_date, current_date + 3, 'Sin teléfono', '123', 'cualquiera')`,
+      [servicioAgenda.id],
+    );
+  } catch {
+    telefonoMalo = true;
+  }
+  await db.exec(`reset role`);
+  ok(telefonoMalo, 'pedir_espera() rechaza un teléfono que no son 9 cifras');
+
   await db.close();
 }
 

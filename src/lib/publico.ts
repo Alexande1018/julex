@@ -9,8 +9,9 @@ import { supabase, haySupabase } from './supabase';
 import { store } from './store';
 import { actualizarCliente, cambiarEstadoCita } from './actions';
 import { servicioDe } from './derive';
+import { uid } from './ids';
 import { horarioDelDia, minutosDe, pisaDescanso } from './horario';
-import type { Consentimientos, EstadoCita, TipoNegocio } from './types';
+import type { Consentimientos, Espera, EstadoCita, PreferenciaHoraria, TipoNegocio } from './types';
 
 export interface FichaPublica {
   estado: 'abierta';
@@ -524,7 +525,14 @@ export async function cargarLocal(slug: string): Promise<LocalPublico | null> {
 
 /** Quien reserva: cliente con token, o local público por slug. */
 export type DestinoReserva =
-  | { tipo: 'ok'; local: LocalPublico; cliente: string | null; token: string | null }
+  | {
+      tipo: 'ok';
+      local: LocalPublico;
+      cliente: string | null;
+      /** Teléfono del cliente si viene identificado por su tarjeta. */
+      telefono: string;
+      token: string | null;
+    }
   /** La tarjeta viene protegida: antes de reservar hay que abrirla. */
   | { tipo: 'protegida'; estado: 'denegada' | 'bloqueada' };
 
@@ -537,12 +545,18 @@ export async function cargarDestinoReserva(
     const f = await cargarFicha(token, pin);
     if (!f) return null;
     if (f.estado !== 'abierta') return { tipo: 'protegida', estado: f.estado };
-    return { tipo: 'ok', local: localDesdeFicha(f), cliente: f.cliente.nombre, token };
+    return {
+      tipo: 'ok',
+      local: localDesdeFicha(f),
+      cliente: f.cliente.nombre,
+      telefono: f.cliente.telefono,
+      token,
+    };
   }
   if (!slug) return null;
   const local = await cargarLocal(slug);
   if (!local) return null;
-  return { tipo: 'ok', local, cliente: null, token: null };
+  return { tipo: 'ok', local, cliente: null, telefono: '', token: null };
 }
 
 function huecosLocales(slug: string, dia: Date, minutos: number): string[] {
@@ -601,6 +615,114 @@ export async function huecosPublicos(
   });
   if (error) throw new Error(error.message);
   return Array.isArray(data) ? (data as string[]) : [];
+}
+
+/**
+ * «Avísame si queda un hueco». No reserva nada: apunta al cliente en la
+ * lista de espera del local. Cuando se cancele una cita que le encaje, el
+ * motor del local le ofrece el hueco.
+ */
+export async function pedirEspera(input: {
+  slug: string;
+  servicioId: string | null;
+  desde: string;
+  hasta: string | null;
+  preferencia: PreferenciaHoraria;
+  nombre: string;
+  telefono: string;
+  token?: string | null;
+}): Promise<{ esperaId: string; puesto: number }> {
+  const telefono = input.telefono.replace(/\D/g, '').slice(-9);
+
+  if (haySupabase) {
+    const { data, error } = await supabase!.rpc('pedir_espera', {
+      p_slug: input.slug,
+      p_servicio: input.servicioId,
+      p_desde: input.desde,
+      p_hasta: input.hasta,
+      p_nombre: input.nombre,
+      p_telefono: telefono,
+      p_preferencia: input.preferencia,
+      p_token: input.token ?? null,
+    });
+    if (error) {
+      const mapa: [RegExp, string][] = [
+        [/telefono_no_valido/, 'Escribe un teléfono de 9 cifras.'],
+        [/nombre_no_valido/, 'Necesitamos un nombre para avisarte.'],
+        [/servicio_no_valido/, 'Ese servicio ya no está disponible.'],
+        [/ventana_invalida/, 'Esa ventana de fechas no es válida.'],
+        [/demasiadas_peticiones/, 'Demasiados intentos seguidos. Espera unos minutos.'],
+        [/local_no_encontrado/, 'Ese negocio no está disponible.'],
+      ];
+      throw new Error(mapa.find(([p]) => p.test(error.message))?.[1] ?? error.message);
+    }
+    const r = (data ?? {}) as Record<string, unknown>;
+    return { esperaId: String(r.espera_id ?? ''), puesto: Number(r.puesto ?? 1) };
+  }
+
+  if (telefono.length !== 9) throw new Error('Escribe un teléfono de 9 cifras.');
+  const nombre = input.nombre.trim().slice(0, 80);
+  const db = store.read();
+  const barberia = db.barberias.find((b) => b.slug === input.slug);
+  if (!barberia) throw new Error('Ese negocio no está disponible.');
+
+  const cliente = db.clientes.find(
+    (c) =>
+      c.barberiaId === barberia.id &&
+      ((input.token && c.tokenPublico === input.token) || c.telefono.replace(/\D/g, '').slice(-9) === telefono),
+  );
+  const nombreFinal = nombre || cliente?.nombre || '';
+  if (!nombreFinal) throw new Error('Necesitamos un nombre para avisarte.');
+
+  const desde = input.desde;
+  const existente = db.esperas.find(
+    (e) =>
+      e.barberiaId === barberia.id &&
+      e.telefono === telefono &&
+      (e.estado === 'esperando' || e.estado === 'ofrecido'),
+  );
+
+  let esperaId = existente?.id ?? '';
+  store.mutate((d) => {
+    if (existente) {
+      const e = d.esperas.find((x) => x.id === existente.id);
+      if (!e) return;
+      e.clienteId = cliente?.id ?? e.clienteId;
+      e.nombre = nombreFinal;
+      e.servicioId = input.servicioId ?? e.servicioId;
+      e.desde = desde;
+      e.hasta = input.hasta;
+      e.preferencia = input.preferencia;
+      e.estado = 'esperando';
+      e.oferta = null;
+      e.resueltoEn = null;
+      return;
+    }
+    const nueva: Espera = {
+      id: uid('es'),
+      barberiaId: barberia.id,
+      clienteId: cliente?.id ?? null,
+      nombre: nombreFinal,
+      telefono,
+      servicioId: input.servicioId,
+      desde,
+      hasta: input.hasta,
+      preferencia: input.preferencia,
+      estado: 'esperando',
+      creadoEn: new Date().toISOString(),
+      resueltoEn: null,
+      oferta: null,
+    };
+    esperaId = nueva.id;
+    d.esperas.push(nueva);
+  });
+
+  const delLocal = store
+    .read()
+    .esperas.filter((e) => e.barberiaId === barberia.id && e.estado === 'esperando')
+    .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn));
+  const puesto = Math.max(1, delLocal.findIndex((e) => e.id === esperaId) + 1);
+  return { esperaId, puesto };
 }
 
 export async function pedirCita(input: {

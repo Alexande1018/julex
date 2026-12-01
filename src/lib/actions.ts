@@ -6,6 +6,7 @@ import type {
   EstadoCita,
   ID,
   Llavero,
+  OfertaHueco,
   OrigenCita,
   TipoMensaje,
 } from './types';
@@ -513,19 +514,47 @@ export async function crearCita(input: {
   inicio: string;
   origen: OrigenCita;
   nota?: string;
+  sillaId?: ID | null;
+  barberoId?: ID | null;
 }): Promise<Cita> {
   const db = store.read();
   const barberiaId = db.sesion?.barberiaId ?? db.barberias[0].id;
 
   const minutos = db.servicios.find((s) => s.id === input.servicioId)?.minutos ?? 30;
-  const silla = sillaLibre(db, barberiaId, input.inicio, minutos);
+  const silla = input.sillaId
+    ? db.sillas.find((s) => s.id === input.sillaId)
+    : sillaLibre(db, barberiaId, input.inicio, minutos);
 
   if (haySupabase) {
-    const id = await repo.insertarCita({ barberiaId, ...input, sillaId: silla?.id ?? null });
+    const id = await repo.insertarCita({
+      barberiaId,
+      ...input,
+      sillaId: input.sillaId ?? silla?.id ?? null,
+      barberoId: input.barberoId ?? null,
+    });
     await refrescar();
     const creada = store.read().citas.find((c) => c.id === id);
     if (!creada) throw new Error('La cita se creó pero no se pudo releer.');
     return creada;
+  }
+
+  if (input.sillaId) {
+    const elegida = db.sillas.find(
+      (s) => s.id === input.sillaId && s.barberiaId === barberiaId && s.activa,
+    );
+    if (!elegida) throw new Error('Ese puesto no está disponible.');
+    if (puestoOcupado(db, barberiaId, elegida.id, input.inicio, minutos)) {
+      throw new Error('Ese puesto ya está ocupado a esa hora.');
+    }
+  }
+  if (
+    input.barberoId &&
+    !db.barberos.some((b) => b.id === input.barberoId && b.barberiaId === barberiaId)
+  ) {
+    throw new Error('Ese profesional no es de este local.');
+  }
+  if (!input.sillaId && !silla) {
+    throw new Error('No queda ningún puesto libre a esa hora.');
   }
 
   const cita: Cita = {
@@ -538,12 +567,232 @@ export async function crearCita(input: {
     origen: input.origen,
     nota: input.nota ?? '',
     sillaId: silla?.id ?? null,
+    barberoId: input.barberoId ?? null,
   };
   store.mutate((d) => {
     d.citas.push(cita);
     evento(d, 'cita_solicitada', barberiaId, input.clienteId, { origen: input.origen });
   });
   return cita;
+}
+
+/** ¿Ese puesto está ocupado en ese tramo? Ignora la cita que se está moviendo. */
+function puestoOcupado(
+  db: Db,
+  barberiaId: ID,
+  sillaId: ID,
+  inicio: string,
+  minutos: number,
+  excluir?: ID,
+): boolean {
+  const desde = new Date(inicio).getTime();
+  const hasta = desde + minutos * 60_000;
+  return db.citas
+    .filter(
+      (c) =>
+        c.id !== excluir &&
+        c.barberiaId === barberiaId &&
+        c.sillaId === sillaId &&
+        (c.estado === 'pendiente' || c.estado === 'confirmada'),
+    )
+    .some((c) => {
+      const ini = new Date(c.inicio).getTime();
+      const fin = ini + (db.servicios.find((s) => s.id === c.servicioId)?.minutos ?? 30) * 60_000;
+      return ini < hasta && fin > desde;
+    });
+}
+
+const ERRORES_CITA: [RegExp, string][] = [
+  [/horario_ocupado/, 'Ese puesto ya está ocupado a esa hora.'],
+  [/silla_no_valida/, 'Ese puesto no es de este local.'],
+  [/servicio_no_valido/, 'Ese servicio no está disponible.'],
+  [/profesional_no_valido/, 'Ese profesional no es de este local.'],
+  [/cita_no_valida|no_encontrada/, 'La cita ya no está abierta.'],
+];
+
+function errorCita(e: unknown): string {
+  const texto = e instanceof Error ? e.message : String(e);
+  return ERRORES_CITA.find(([patron]) => patron.test(texto))?.[1] ?? 'No se pudo mover la cita.';
+}
+
+/** Cambia hora, servicio, puesto o profesional de una cita abierta. */
+export async function editarCita(input: {
+  citaId: ID;
+  inicio: string;
+  servicioId: ID;
+  sillaId?: ID | null;
+  barberoId?: ID | null;
+}): Promise<boolean> {
+  if (haySupabase) {
+    try {
+      await repo.editarCita(input);
+      await refrescar();
+      return true;
+    } catch (e) {
+      toast(errorCita(e), 'aviso');
+      return false;
+    }
+  }
+
+  const db = store.read();
+  const cita = db.citas.find((c) => c.id === input.citaId);
+  if (!cita) throw new Error('La cita ya no existe.');
+  if (cita.estado !== 'pendiente' && cita.estado !== 'confirmada') {
+    throw new Error('Esa cita ya está cerrada.');
+  }
+  const servicio = db.servicios.find((s) => s.id === input.servicioId && s.activo);
+  if (!servicio) throw new Error('Ese servicio no está disponible.');
+
+  let sillaFinal: ID | null = input.sillaId ?? null;
+  if (input.sillaId) {
+    const silla = db.sillas.find(
+      (s) => s.id === input.sillaId && s.barberiaId === cita.barberiaId && s.activa,
+    );
+    if (!silla) throw new Error('Ese puesto no es de este local.');
+    if (puestoOcupado(db, cita.barberiaId, input.sillaId, input.inicio, servicio.minutos, cita.id)) {
+      throw new Error('Ese puesto ya está ocupado a esa hora.');
+    }
+  } else {
+    sillaFinal =
+      sillasDe(db, cita.barberiaId)
+        .filter((s) => s.activa)
+        .find(
+          (s) => !puestoOcupado(db, cita.barberiaId, s.id, input.inicio, servicio.minutos, cita.id),
+        )?.id ?? null;
+    if (!sillaFinal) throw new Error('No queda ningún puesto libre a esa hora.');
+  }
+  if (
+    input.barberoId &&
+    !db.barberos.some((b) => b.id === input.barberoId && b.barberiaId === cita.barberiaId)
+  ) {
+    throw new Error('Ese profesional no es de este local.');
+  }
+
+  store.mutate((d) => {
+    const c = d.citas.find((x) => x.id === input.citaId);
+    if (!c) return;
+    c.inicio = input.inicio;
+    c.servicioId = input.servicioId;
+    c.sillaId = sillaFinal;
+    c.barberoId = input.barberoId ?? c.barberoId ?? null;
+  });
+  return true;
+}
+
+export interface ResultadoSerie {
+  serieId: ID;
+  creadas: ID[];
+  saltadas: string[];
+}
+
+/**
+ * Crea la cita y sus repeticiones, cada N semanas, en el mismo puesto y con
+ * el mismo profesional. Una fecha ocupada se salta y se informa: es mejor
+ * una serie con un hueco declarado que una serie que pisa otra cita.
+ */
+export async function crearSerie(input: {
+  clienteId: ID;
+  servicioId: ID;
+  inicio: string;
+  cadaSemanas: number;
+  veces: number;
+  sillaId?: ID | null;
+  barberoId?: ID | null;
+}): Promise<ResultadoSerie> {
+  if (haySupabase) {
+    const r = await repo.crearSerie(input);
+    await refrescar();
+    return r;
+  }
+
+  const db = store.read();
+  const barberiaId = db.sesion?.barberiaId ?? db.barberias[0].id;
+  const servicio = db.servicios.find((s) => s.id === input.servicioId && s.activo);
+  if (!servicio) throw new Error('Ese servicio no está disponible.');
+  if (!db.clientes.some((c) => c.id === input.clienteId && c.barberiaId === barberiaId)) {
+    throw new Error('Ese cliente no es de este local.');
+  }
+  if (
+    input.barberoId &&
+    !db.barberos.some((b) => b.id === input.barberoId && b.barberiaId === barberiaId)
+  ) {
+    throw new Error('Ese profesional no es de este local.');
+  }
+  const cada = Math.min(4, Math.max(1, Math.round(input.cadaSemanas)));
+  const veces = Math.min(12, Math.max(2, Math.round(input.veces)));
+
+  let primeraSilla;
+  if (input.sillaId) {
+    const elegida = db.sillas.find(
+      (s) => s.id === input.sillaId && s.barberiaId === barberiaId && s.activa,
+    );
+    if (!elegida) throw new Error('Ese puesto no está disponible.');
+    if (puestoOcupado(db, barberiaId, elegida.id, input.inicio, servicio.minutos)) {
+      throw new Error('Ese puesto ya está ocupado a esa hora.');
+    }
+    primeraSilla = elegida;
+  } else {
+    primeraSilla = sillaLibre(db, barberiaId, input.inicio, servicio.minutos);
+  }
+  if (!primeraSilla) throw new Error('No queda ningún puesto libre a esa hora.');
+
+  const serieId = uid('sr');
+  const nuevas: Cita[] = [];
+  const saltadas: string[] = [];
+
+  for (let i = 0; i < veces; i++) {
+    const inicio = addDays(input.inicio, 7 * cada * i).toISOString();
+    if (new Date(inicio).getTime() <= Date.now() + 30 * 60_000) {
+      saltadas.push(inicio);
+      continue;
+    }
+    if (puestoOcupado(db, barberiaId, primeraSilla.id, inicio, servicio.minutos)) {
+      saltadas.push(inicio);
+      continue;
+    }
+    nuevas.push({
+      id: uid('ap'),
+      barberiaId,
+      clienteId: input.clienteId,
+      servicioId: input.servicioId,
+      inicio,
+      estado: 'confirmada',
+      origen: 'manual',
+      nota: '',
+      sillaId: primeraSilla.id,
+      barberoId: input.barberoId ?? null,
+      serieId,
+      serieCadaSemanas: cada,
+    });
+  }
+
+  if (!nuevas.length) throw new Error('Ninguna de las fechas de la serie está libre.');
+
+  store.mutate((d) => {
+    d.citas.push(...nuevas);
+    for (const c of nuevas) {
+      evento(d, 'cita_solicitada', c.barberiaId, c.clienteId, { origen: 'manual', serie: serieId });
+    }
+  });
+
+  return { serieId, creadas: nuevas.map((c) => c.id), saltadas };
+}
+
+export async function cancelarSerie(serieId: ID): Promise<void> {
+  if (haySupabase) {
+    if ((await intentar(() => repo.cancelarSerie(serieId), 'cancelar la serie')) !== null) {
+      await refrescar();
+    }
+    return;
+  }
+  store.mutate((db) => {
+    for (const c of db.citas) {
+      if (c.serieId === serieId && (c.estado === 'pendiente' || c.estado === 'confirmada')) {
+        c.estado = 'cancelada';
+        ofrecerHuecoLocal(db, c);
+      }
+    }
+  });
 }
 
 export async function cambiarEstadoCita(citaId: ID, estado: EstadoCita): Promise<void> {
@@ -558,7 +807,71 @@ export async function cambiarEstadoCita(citaId: ID, estado: EstadoCita): Promise
     if (!c) return;
     c.estado = estado;
     if (estado === 'confirmada') evento(db, 'cita_confirmada', c.barberiaId, c.clienteId);
+    if (estado === 'cancelada') ofrecerHuecoLocal(db, c);
   });
+}
+
+export async function marcarEspera(
+  esperaId: ID,
+  estado: 'esperando' | 'ofrecido' | 'resuelto' | 'caducado',
+): Promise<void> {
+  if (haySupabase) {
+    if ((await intentar(() => repo.marcarEspera(esperaId, estado), 'actualizar la espera')) !== null) {
+      await refrescar();
+    }
+    return;
+  }
+  store.mutate((db) => {
+    const e = db.esperas.find((x) => x.id === esperaId);
+    if (!e) return;
+    e.estado = estado;
+    e.resueltoEn =
+      estado === 'resuelto' || estado === 'caducado' ? new Date().toISOString() : null;
+    if (estado !== 'ofrecido') e.oferta = null;
+  });
+}
+
+/** Fecha local en AAAA-MM-DD, la que entiende la lista de espera. */
+function diaLocal(v: string | Date): string {
+  const d = new Date(v);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate(),
+  ).padStart(2, '0')}`;
+}
+
+/**
+ * Al cancelar, el primer cliente de la lista al que le encaja el hueco
+ * recibe una oferta. En modo real lo hace un trigger de Postgres; aquí se
+ * replica para que la demo enseñe el mismo comportamiento.
+ */
+function ofrecerHuecoLocal(db: Db, cita: Cita): void {
+  if (new Date(cita.inicio).getTime() <= Date.now()) return;
+  const dia = diaLocal(cita.inicio);
+  const hora = new Date(cita.inicio).getHours();
+  const espera = db.esperas
+    .filter(
+      (e) =>
+        e.barberiaId === cita.barberiaId &&
+        e.estado === 'esperando' &&
+        (e.servicioId === null || e.servicioId === cita.servicioId) &&
+        dia >= e.desde &&
+        (!e.hasta || dia <= e.hasta) &&
+        (e.preferencia === 'cualquiera' ||
+          (e.preferencia === 'manana' && hora < 15) ||
+          (e.preferencia === 'tarde' && hora >= 15)),
+    )
+    .sort((a, b) => a.creadoEn.localeCompare(b.creadoEn))[0];
+  if (!espera) return;
+
+  const oferta: OfertaHueco = {
+    id: uid('of'),
+    esperaId: espera.id,
+    inicio: cita.inicio,
+    estado: 'pendiente',
+    caduca: new Date(Date.now() + 45 * 60_000).toISOString(),
+  };
+  espera.estado = 'ofrecido';
+  espera.oferta = oferta;
 }
 
 /* ------------------------------------------------------------------ */

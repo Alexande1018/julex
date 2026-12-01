@@ -59,6 +59,7 @@ const VACIO: Db = {
   recompensas: [],
   mensajes: [],
   eventos: [],
+  esperas: [],
   sesion: null,
 };
 

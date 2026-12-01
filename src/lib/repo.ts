@@ -6,11 +6,13 @@ import {
   aCita,
   aCliente,
   aCola,
+  aEspera,
   aEvento,
   aHorario,
   aLlavero,
   aMensaje,
   aMovimiento,
+  aOfertaHueco,
   aRecompensa,
   aServicio,
   aVisita,
@@ -52,7 +54,7 @@ export async function cargarTodo(): Promise<Db | null> {
   const barberiaId = barberia.id as string;
   const porLocal = (tabla: string) => sb.from(tabla).select('*').eq('barberia_id', barberiaId);
 
-  const [barberos, sillas, horarios, servicios, clientes, llaveros, citas, cola, visitas, movimientos, recompensas, mensajes, eventos] =
+  const [barberos, sillas, horarios, servicios, clientes, llaveros, citas, cola, visitas, movimientos, recompensas, mensajes, eventos, esperas, ofertas] =
     await Promise.all([
       porLocal('barberos').order('creado_en'),
       porLocal('sillas').order('orden'),
@@ -67,12 +69,25 @@ export async function cargarTodo(): Promise<Db | null> {
       porLocal('recompensas'),
       porLocal('mensajes_log').order('fecha', { ascending: false }).limit(300),
       porLocal('eventos').order('fecha', { ascending: false }).limit(300),
+      porLocal('lista_espera')
+        .in('estado', ['esperando', 'ofrecido'])
+        .order('creado_en'),
+      porLocal('lista_espera_oferta')
+        .in('estado', ['pendiente', 'enviada'])
+        .order('creado_en', { ascending: false })
+        .limit(300),
     ]);
 
-  const fallo = [barberos, sillas, horarios, servicios, clientes, llaveros, citas, cola, visitas, movimientos, recompensas, mensajes, eventos].find(
+  const fallo = [barberos, sillas, horarios, servicios, clientes, llaveros, citas, cola, visitas, movimientos, recompensas, mensajes, eventos, esperas, ofertas].find(
     (r) => r.error,
   );
   if (fallo?.error) throw new Error(`cargando el local: ${fallo.error.message}`);
+
+  const ofertaPorEspera = new Map<string, ReturnType<typeof aOfertaHueco>>();
+  for (const fila of (ofertas.data ?? []) as Record<string, any>[]) {
+    const oferta = aOfertaHueco(fila);
+    if (!ofertaPorEspera.has(oferta.esperaId)) ofertaPorEspera.set(oferta.esperaId, oferta);
+  }
 
   return {
     version: 0,
@@ -90,6 +105,10 @@ export async function cargarTodo(): Promise<Db | null> {
     recompensas: (recompensas.data ?? []).map(aRecompensa),
     mensajes: (mensajes.data ?? []).map(aMensaje),
     eventos: (eventos.data ?? []).map(aEvento),
+    esperas: (esperas.data ?? []).map((fila: Record<string, any>) => ({
+      ...aEspera(fila),
+      oferta: ofertaPorEspera.get(String(fila.id)) ?? null,
+    })),
     sesion: { barberoId: auth.user.id, barberiaId },
   };
 }
@@ -356,6 +375,7 @@ export async function insertarCita(datos: {
   origen: OrigenCita;
   nota?: string;
   sillaId?: string | null;
+  barberoId?: string | null;
 }): Promise<ID> {
   const sb = exigirCliente();
   const { data, error } = await sb.rpc('crear_cita', {
@@ -365,9 +385,89 @@ export async function insertarCita(datos: {
     p_origen: datos.origen,
     p_nota: datos.nota ?? '',
     p_silla: datos.sillaId ?? null,
+    p_barbero: datos.barberoId ?? null,
   });
   if (error) fallo('creando la cita', error);
   return data as string;
+}
+
+/** Cambia hora, servicio, silla o profesional de una cita abierta. */
+export async function editarCita(datos: {
+  citaId: ID;
+  inicio: string;
+  servicioId: ID;
+  sillaId?: string | null;
+  barberoId?: string | null;
+}): Promise<void> {
+  const sb = exigirCliente();
+  const { error } = await sb.rpc('editar_cita', {
+    p_cita: datos.citaId,
+    p_inicio: datos.inicio,
+    p_servicio: datos.servicioId,
+    p_silla: datos.sillaId ?? null,
+    p_barbero: datos.barberoId ?? null,
+  });
+  if (error) fallo('moviendo la cita', error);
+}
+
+export interface SerieCreada {
+  serieId: ID;
+  creadas: ID[];
+  /** Fechas (ISO) que ya estaban ocupadas y se quedaron fuera. */
+  saltadas: string[];
+}
+
+export async function crearSerie(datos: {
+  clienteId: ID;
+  servicioId: ID;
+  inicio: string;
+  cadaSemanas: number;
+  veces: number;
+  sillaId?: string | null;
+  barberoId?: string | null;
+}): Promise<SerieCreada> {
+  const sb = exigirCliente();
+  const { data, error } = await sb.rpc('crear_serie', {
+    p_cliente: datos.clienteId,
+    p_servicio: datos.servicioId,
+    p_inicio: datos.inicio,
+    p_cada_semanas: datos.cadaSemanas,
+    p_veces: datos.veces,
+    p_silla: datos.sillaId ?? null,
+    p_barbero: datos.barberoId ?? null,
+  });
+  if (error) fallo('creando la serie', error);
+  const r = (data ?? {}) as Record<string, any>;
+  return {
+    serieId: String(r.serie_id ?? ''),
+    creadas: Array.isArray(r.creadas) ? r.creadas.map(String) : [],
+    saltadas: Array.isArray(r.saltadas) ? r.saltadas.map(String) : [],
+  };
+}
+
+export async function cancelarSerie(serieId: ID): Promise<void> {
+  const sb = exigirCliente();
+  const { error } = await sb
+    .from('citas')
+    .update({ estado: 'cancelada' })
+    .eq('serie_id', serieId)
+    .in('estado', ['pendiente', 'confirmada']);
+  if (error) fallo('cancelando la serie', error);
+}
+
+export async function marcarEspera(
+  id: ID,
+  estado: 'esperando' | 'ofrecido' | 'resuelto' | 'caducado',
+): Promise<void> {
+  const sb = exigirCliente();
+  const { error } = await sb
+    .from('lista_espera')
+    .update({
+      estado,
+      resuelto_en: estado === 'resuelto' || estado === 'caducado' ? new Date().toISOString() : null,
+    })
+    .eq('id', id);
+  if (error) fallo('actualizando la lista de espera', error);
 }
 
 export async function cambiarEstadoCita(id: ID, estado: EstadoCita): Promise<void> {

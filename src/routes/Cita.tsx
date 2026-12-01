@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, Loader2, MapPin, Phone } from 'lucide-react';
+import { ArrowLeft, Bell, Check, Loader2, MapPin, Phone } from 'lucide-react';
 import {
   cargarDestinoReserva,
   huecosPublicos,
   pedirCita,
+  pedirEspera,
   pinDeSesion,
   recordarPin,
   type LocalPublico,
@@ -31,7 +32,14 @@ import { Asistente } from '../components/Asistente';
 interface Destino {
   local: LocalPublico;
   cliente: string | null;
+  telefono: string;
   token: string | null;
+}
+
+function fechaLocal(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(
+    d.getDate(),
+  ).padStart(2, '0')}`;
 }
 
 export default function Cita() {
@@ -66,6 +74,11 @@ export default function Cita() {
   const [hecho, setHecho] = useState<{ dia: Date; hora: string } | null>(null);
   const [huecos, setHuecos] = useState<string[]>([]);
   const [cargandoHuecos, setCargandoHuecos] = useState(false);
+  const [esperaAbierta, setEsperaAbierta] = useState(false);
+  const [esperaHecha, setEsperaHecha] = useState<number | null>(null);
+  const [preferencia, setPreferencia] = useState<'cualquiera' | 'manana' | 'tarde'>('cualquiera');
+  const [ventana, setVentana] = useState<'dia' | 'semana' | 'quincena' | 'siempre'>('semana');
+  const [enviandoEspera, setEnviandoEspera] = useState(false);
 
   /* Quién reserva: el local, y el cliente si viene de su tarjeta. */
   useEffect(() => {
@@ -192,6 +205,47 @@ export default function Cita() {
 
   const barberia = local;
   const puedeConfirmar = !!servicio && !!hora && (!!cliente || (!!nombre.trim() && acepta));
+
+  const apuntarEspera = async () => {
+    if (!servicio || enviandoEspera) return;
+    const tel = cliente ? destino?.telefono || telefono : telefono;
+    if (!cliente && !nombre.trim()) {
+      toast('Escribe tu nombre para poder avisarte.', 'aviso');
+      return;
+    }
+    if (tel.replace(/\D/g, '').length < 9) {
+      toast('Escribe un teléfono de 9 cifras.', 'aviso');
+      return;
+    }
+    const desde = fechaLocal(dia);
+    const hasta =
+      ventana === 'dia'
+        ? desde
+        : ventana === 'semana'
+          ? fechaLocal(addDays(dia, 7))
+          : ventana === 'quincena'
+            ? fechaLocal(addDays(dia, 14))
+            : null;
+    setEnviandoEspera(true);
+    try {
+      const r = await pedirEspera({
+        slug: local.slug,
+        servicioId: servicio.id,
+        desde,
+        hasta,
+        preferencia,
+        nombre: cliente ? destino?.cliente ?? nombre : nombre,
+        telefono: tel,
+        token: destino?.token,
+      });
+      setEsperaHecha(r.puesto);
+      setEsperaAbierta(false);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'No se pudo apuntar a la lista', 'aviso');
+    } finally {
+      setEnviandoEspera(false);
+    }
+  };
 
   const confirmar = async () => {
     if (!servicio || !hora) return;
@@ -381,6 +435,8 @@ export default function Cita() {
                   onClick={() => {
                     setServicioId(s.id);
                     setHora('');
+                    setEsperaAbierta(false);
+                    setEsperaHecha(null);
                   }}
                   className={cn(
                     'flex w-full items-center justify-between rounded-[3px] border px-3.5 py-3 text-left transition-colors',
@@ -410,6 +466,8 @@ export default function Cita() {
                   onClick={() => {
                     setDia(d);
                     setHora('');
+                    setEsperaAbierta(false);
+                    setEsperaHecha(null);
                   }}
                   className={cn(
                     'shrink-0 rounded-[3px] border px-3 py-2 text-center transition-colors',
@@ -442,9 +500,124 @@ export default function Cita() {
           </div>
 
           {huecos.length === 0 ? (
-            <p className="mt-2 rounded-[3px] border border-dashed border-line px-3.5 py-4 text-[12px] leading-relaxed text-muted">
-              No quedan huecos para este servicio ese día. Prueba otro día.
-            </p>
+            cargandoHuecos ? (
+              <p className="mt-2 rounded-[3px] border border-dashed border-line px-3.5 py-4 text-[12px] text-muted">
+                Buscando huecos…
+              </p>
+            ) : esperaHecha !== null ? (
+              <div className="mt-2 rounded-[3px] border border-sage/40 bg-sage/10 px-3.5 py-3.5">
+                <p className="text-[12.5px] font-semibold text-ink">
+                  Estás en la lista, en el puesto {esperaHecha}.
+                </p>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
+                  El negocio lo verá en su agenda y te avisará si se libera un hueco que te encaje.
+                  Esto no es una cita.
+                </p>
+                <button
+                  onClick={() => {
+                    setEsperaHecha(null);
+                    setEsperaAbierta(true);
+                  }}
+                  className="mt-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-ink underline decoration-line underline-offset-4"
+                >
+                  Cambiar fechas
+                </button>
+                <button
+                  onClick={() => setEsperaHecha(null)}
+                  className="ml-4 mt-2 text-[10.5px] font-semibold uppercase tracking-[0.06em] text-muted underline decoration-line underline-offset-4"
+                >
+                  Volver a las horas
+                </button>
+              </div>
+            ) : !esperaAbierta ? (
+              <div className="mt-2 rounded-[3px] border border-dashed border-line px-3.5 py-4">
+                <p className="text-[12px] leading-relaxed text-muted">
+                  No quedan huecos para este servicio ese día.
+                </p>
+                <Btn
+                  v="outline"
+                  t="sm"
+                  className="mt-2.5"
+                  onClick={() => setEsperaAbierta(true)}
+                >
+                  <Bell size={12} /> Avísame si queda un hueco
+                </Btn>
+              </div>
+            ) : (
+              <div className="mt-2 space-y-3 rounded-[3px] border border-line bg-paper px-3.5 py-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-[12px] leading-relaxed text-muted">
+                    Dime en qué fechas te encaja y el negocio te avisará si se libera un hueco.
+                  </p>
+                  <button
+                    onClick={() => setEsperaAbierta(false)}
+                    className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.06em] text-muted underline decoration-line underline-offset-4"
+                  >
+                    Volver
+                  </button>
+                </div>
+
+                <label className="block">
+                  <span className="eyebrow">Fechas</span>
+                  <select
+                    value={ventana}
+                    onChange={(e) => setVentana(e.target.value as typeof ventana)}
+                    className={cn(inputClases, 'mt-1')}
+                  >
+                    <option value="dia">Solo este día</option>
+                    <option value="semana">Esta semana</option>
+                    <option value="quincena">Las próximas dos semanas</option>
+                    <option value="siempre">Cualquier día</option>
+                  </select>
+                </label>
+
+                <label className="block">
+                  <span className="eyebrow">Franja</span>
+                  <select
+                    value={preferencia}
+                    onChange={(e) => setPreferencia(e.target.value as typeof preferencia)}
+                    className={cn(inputClases, 'mt-1')}
+                  >
+                    <option value="cualquiera">Me da igual</option>
+                    <option value="manana">Mañanas</option>
+                    <option value="tarde">Tardes</option>
+                  </select>
+                </label>
+
+                {!cliente && (
+                  <input
+                    value={nombre}
+                    onChange={(e) => setNombre(e.target.value)}
+                    placeholder="Nombre y apellidos"
+                    className={inputClases}
+                    autoComplete="name"
+                  />
+                )}
+                {(!cliente || !destino?.telefono) && (
+                  <input
+                    value={telefono}
+                    onChange={(e) => setTelefono(e.target.value)}
+                    placeholder="Teléfono"
+                    className={inputClases}
+                    inputMode="tel"
+                    autoComplete="tel"
+                  />
+                )}
+
+                <Btn
+                  t="md"
+                  className="w-full"
+                  disabled={enviandoEspera}
+                  onClick={() => void apuntarEspera()}
+                >
+                  {enviandoEspera ? <Loader2 size={13} className="animate-spin" /> : null}
+                  Apuntarme a la lista
+                </Btn>
+                <p className="text-[10.5px] leading-relaxed text-faint">
+                  No es una cita. Usamos tu nombre y teléfono solo para avisarte si queda un hueco.
+                </p>
+              </div>
+            )
           ) : (
             <div className="mt-2 grid grid-cols-4 gap-1.5">
               {huecos.map((h) => (
@@ -466,7 +639,7 @@ export default function Cita() {
         </section>
 
         {/* 4. Datos */}
-        {!cliente && (
+        {!cliente && !esperaAbierta && esperaHecha === null && (
           <section className="mt-6 space-y-3">
             <Eyebrow>4 · Tus datos</Eyebrow>
             <input

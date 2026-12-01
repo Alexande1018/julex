@@ -69,8 +69,9 @@ try {
     'Y no hay puerta de cliente: su tarjeta llega por el llavero o el enlace',
   );
   ok(
-    (await page.locator('img[src*="/img/oficios/"]').count()) === 4,
-    'La portada enseña los cuatro oficios con su foto',
+    (await page.locator('img[src="/img/portada.webp"]').count()) === 1 &&
+      (await page.locator('img[src="/img/manos.webp"]').count()) === 1,
+    'La portada carga sus imágenes propias',
   );
 
   /* 1c. Textos legales */
@@ -260,6 +261,125 @@ try {
     (await page.getByRole('button', { name: /^\d{2}:\d{2}$/ }).count()) > 0,
     'Y ofrece huecos sin conocer al cliente',
   );
+
+  /* 7c. Editar una cita desde la agenda */
+  await page.goto(`${BASE}/barbero/agenda`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Día siguiente' }).click();
+  const editables = page.getByRole('button', { name: 'Editar' });
+  ok((await editables.count()) > 0, 'La agenda ofrece editar una cita');
+
+  const manana = new Date();
+  manana.setDate(manana.getDate() + 1);
+  const abiertasManana = (await db()).citas
+    .filter(
+      (c) =>
+        (c.estado === 'pendiente' || c.estado === 'confirmada') &&
+        new Date(c.inicio).toDateString() === manana.toDateString(),
+    )
+    .sort((a, b) => new Date(a.inicio).getTime() - new Date(b.inicio).getTime());
+  const primerObjetivo = abiertasManana[0];
+  await editables.first().click();
+  const hojaEditar = page.getByRole('dialog', { name: 'Editar cita' });
+  ok(await visible(hojaEditar), 'Se abre la hoja de edición');
+  ok(
+    (await hojaEditar.getByRole('combobox', { name: 'Servicio*' }).count()) === 1 &&
+      (await hojaEditar.getByRole('combobox', { name: 'Puesto' }).count()) === 1,
+    'La hoja deja cambiar servicio y puesto',
+  );
+  await hojaEditar.locator('input[type="time"]').fill('13:15');
+  await hojaEditar.getByRole('button', { name: 'Guardar cambios' }).click();
+  const movida = await esperarEstado((d) => {
+    const c = (d.citas ?? []).find((x) => x.id === primerObjetivo.id);
+    if (!c) return false;
+    const f = new Date(c.inicio);
+    return f.getHours() === 13 && f.getMinutes() === 15;
+  });
+  ok(movida, 'La cita cambia de hora sin salir de la agenda');
+
+  /* 7d. Serie recurrente: misma hora cada dos semanas */
+  await page.getByRole('button', { name: 'Nueva cita' }).click();
+  const hojaNueva = page.getByRole('dialog', { name: 'Nueva cita' });
+  await hojaNueva.getByRole('combobox', { name: 'Cliente*' }).selectOption({ label: 'Pablo Martínez' });
+  await hojaNueva.getByRole('combobox', { name: 'Servicio*' }).selectOption({ label: 'Corte' });
+  await hojaNueva.locator('input[type="time"]').fill('15:00');
+  await hojaNueva.getByRole('combobox', { name: 'Repetir' }).selectOption({ label: 'Cada 2 semanas' });
+  await hojaNueva.getByRole('combobox', { name: 'Cuántas citas en total' }).selectOption('3');
+  await hojaNueva.getByRole('button', { name: 'Crear serie' }).click();
+  const serieCreada = await esperarEstado((d) => (d.citas ?? []).filter((c) => c.serieId).length === 3);
+  const deLaSerie = (await db()).citas.filter((c) => c.serieId);
+  const mismaSerie =
+    new Set(deLaSerie.map((c) => c.serieId)).size === 1 &&
+    deLaSerie.every((c) => c.serieCadaSemanas === 2) &&
+    new Set(deLaSerie.map((c) => c.sillaId)).size === 1;
+  const dias = deLaSerie
+    .map((c) => new Date(c.inicio).getTime())
+    .sort((a, b) => a - b)
+    .map((t, i, a) => (i === 0 ? 0 : (t - a[i - 1]) / 86_400_000));
+  ok(
+    serieCreada && mismaSerie && dias.join(',') === '0,14,14',
+    'La serie guarda cada dos semanas, mismo puesto y profesional',
+    dias.join(','),
+  );
+
+  /* Cancelar la serie entera desde la edición de una de sus citas */
+  await page.locator("li:has-text('cada 2 sem')").first().getByRole('button', { name: 'Editar' }).click();
+  await page.getByRole('button', { name: 'Cancelar toda la serie' }).click();
+  const dialogoSerie = page.getByRole('dialog', { name: 'Cancelar la serie' });
+  await dialogoSerie.getByRole('button', { name: 'Cancelar la serie' }).click();
+  const serieCancelada = await esperarEstado(
+    (d) => (d.citas ?? []).filter((c) => c.serieId).every((c) => c.estado === 'cancelada'),
+  );
+  ok(serieCancelada, 'Cancelar la serie cierra todas sus citas');
+
+  /* 7e. «Avísame si queda un hueco» en la reserva pública */
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('julex.demo.v1'));
+    localStorage.setItem('e2e.horarios', JSON.stringify(d.horarios));
+    d.horarios = [];
+    localStorage.setItem('julex.demo.v1', JSON.stringify(d));
+  });
+  await page.goto(`${BASE}/cita/barberia-pablo`, { waitUntil: 'networkidle' });
+  ok(await visible(page.getByText('No quedan huecos para este servicio ese día.')), 'Sin huecos, la reserva no se queda muerta');
+  await page.getByRole('button', { name: 'Avísame si queda un hueco' }).click();
+  await page.getByPlaceholder('Nombre y apellidos').fill('Espera E2E');
+  await page.getByPlaceholder('Teléfono').fill('677888999');
+  await page.getByRole('combobox', { name: 'Franja' }).selectOption('tarde');
+  await page.getByRole('button', { name: 'Apuntarme a la lista' }).click();
+  ok(await visible(page.getByText(/Estás en la lista/)), 'El cliente queda apuntado a la lista de espera');
+  const espera = (await db()).esperas?.find((e) => e.nombre === 'Espera E2E');
+  ok(!!espera && espera.estado === 'esperando' && espera.preferencia === 'tarde', 'La espera guarda franja y teléfono');
+
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem('julex.demo.v1'));
+    d.horarios = JSON.parse(localStorage.getItem('e2e.horarios'));
+    localStorage.removeItem('e2e.horarios');
+    localStorage.setItem('julex.demo.v1', JSON.stringify(d));
+  });
+
+  /* El profesional la ve en la agenda y le da cita desde ahí */
+  await page.goto(`${BASE}/barbero/agenda`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Día siguiente' }).click();
+  ok(await visible(page.getByText('Lista de espera')), 'La agenda enseña la lista de espera del día');
+  ok(await visible(page.getByText('Espera E2E')), 'Con el nombre del cliente');
+  await page.getByRole('button', { name: 'Dar cita' }).click();
+  const hojaDar = page.getByRole('dialog', { name: 'Dar cita' });
+  ok(await visible(hojaDar), 'Se abre «Dar cita» con los datos de la espera');
+  await page.waitForFunction(
+    () => {
+      const sels = Array.from(document.querySelectorAll('[role="dialog"] select'));
+      return sels.some((s) => Array.from(s.options).some((o) => /^\d{2}:\d{2}$/.test(o.value)));
+    },
+    null,
+    { timeout: 6000 },
+  );
+  const citasAntesEspera = (await db()).citas.length;
+  await hojaDar.getByRole('button', { name: 'Crear cita' }).click();
+  const convertida = await esperarEstado(
+    (d) =>
+      (d.citas ?? []).length === citasAntesEspera + 1 &&
+      (d.esperas ?? []).every((e) => e.id !== espera?.id || e.estado === 'resuelto'),
+  );
+  ok(convertida, 'La espera se convierte en cita y sale de la lista');
 
   /* 8. PWA */
   const pwa = await page.evaluate(async () => {

@@ -16,7 +16,7 @@ import { addDays, addMinutes, startOfDay } from './format';
 import { ORDEN_SEMANA } from './horario';
 
 /** Súbelo cuando cambie la forma del seed: invalida el almacenamiento viejo. */
-export const SEED_VERSION = 9;
+export const SEED_VERSION = 10;
 
 const BARBERIA = 'b_pablo';
 const BARBERO = 'u_pablo';
@@ -490,6 +490,7 @@ export function buildSeed(): Db {
     recompensas,
     mensajes,
     eventos: [],
+    esperas: [],
     sesion: null,
   };
 }

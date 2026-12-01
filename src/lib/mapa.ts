@@ -10,11 +10,13 @@ import type {
   Cliente,
   ColaItem,
   Db,
+  Espera,
   Evento,
   Horario,
   Llavero,
   Mensaje,
   Movimiento,
+  OfertaHueco,
   Recompensa,
   Servicio,
   Visita,
@@ -145,10 +147,41 @@ export function aCita(r: Fila): Cita {
     clienteId: s(r.cliente_id),
     servicioId: s(r.servicio_id),
     sillaId: r.silla_id ? s(r.silla_id) : null,
+    barberoId: r.barbero_id ? s(r.barbero_id) : null,
     inicio: s(r.inicio),
     estado: (r.estado ?? 'pendiente') as Cita['estado'],
     origen: (r.origen ?? 'manual') as Cita['origen'],
     nota: s(r.nota),
+    serieId: r.serie_id ? s(r.serie_id) : null,
+    serieCadaSemanas: r.serie_cada_semanas ? n(r.serie_cada_semanas) : null,
+  };
+}
+
+export function aEspera(r: Fila): Espera {
+  return {
+    id: s(r.id),
+    barberiaId: s(r.barberia_id),
+    clienteId: r.cliente_id ? s(r.cliente_id) : null,
+    nombre: s(r.nombre),
+    telefono: s(r.telefono),
+    servicioId: r.servicio_id ? s(r.servicio_id) : null,
+    desde: s(r.desde),
+    hasta: r.hasta ? s(r.hasta) : null,
+    preferencia: (r.preferencia ?? 'cualquiera') as Espera['preferencia'],
+    estado: (r.estado ?? 'esperando') as Espera['estado'],
+    creadoEn: s(r.creado_en),
+    resueltoEn: r.resuelto_en ? s(r.resuelto_en) : null,
+    oferta: null,
+  };
+}
+
+export function aOfertaHueco(r: Fila): OfertaHueco {
+  return {
+    id: s(r.id),
+    esperaId: s(r.espera_id),
+    inicio: s(r.inicio),
+    estado: (r.estado ?? 'pendiente') as OfertaHueco['estado'],
+    caduca: s(r.caduca),
   };
 }
 
@@ -246,6 +279,7 @@ export function dbVacio(barberia: Barberia): Db {
     recompensas: [],
     mensajes: [],
     eventos: [],
+    esperas: [],
     sesion: null,
   };
 }

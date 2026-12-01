@@ -162,10 +162,50 @@ export interface Cita {
   servicioId: ID;
   /** Silla que la atiende. Puede quedar vacía en citas antiguas. */
   sillaId?: ID | null;
+  /** Profesional asignado. Opcional: un local de una silla no lo usa. */
+  barberoId?: ID | null;
   inicio: Iso;
   estado: EstadoCita;
   origen: OrigenCita;
   nota: string;
+  /** Serie de citas recurrentes a la que pertenece, si la hay. */
+  serieId?: ID | null;
+  /** Cada cuántas semanas se repite la serie (1–4). */
+  serieCadaSemanas?: number | null;
+}
+
+export type EstadoEspera = 'esperando' | 'ofrecido' | 'resuelto' | 'caducado';
+export type PreferenciaHoraria = 'manana' | 'tarde' | 'cualquiera';
+
+/**
+ * Alguien que no encontró hueco en la reserva y pide que le avisen.
+ * La ventana es inclusiva; `hasta` vacío significa «cualquier día».
+ */
+export interface Espera {
+  id: ID;
+  barberiaId: ID;
+  clienteId: ID | null;
+  nombre: string;
+  telefono: string;
+  servicioId: ID | null;
+  /** AAAA-MM-DD */
+  desde: string;
+  /** AAAA-MM-DD, o null si le vale cualquier día. */
+  hasta: string | null;
+  preferencia: PreferenciaHoraria;
+  estado: EstadoEspera;
+  creadoEn: Iso;
+  resueltoEn: Iso | null;
+  /** Hueco propuesto por una cancelación, si sigue vivo. */
+  oferta?: OfertaHueco | null;
+}
+
+export interface OfertaHueco {
+  id: ID;
+  esperaId: ID;
+  inicio: Iso;
+  estado: 'pendiente' | 'enviada' | 'aceptada' | 'rechazada' | 'caducada';
+  caduca: Iso;
 }
 
 export type EstadoCola = 'esperando' | 'sillon' | 'terminado' | 'no_vino';
@@ -272,5 +312,6 @@ export interface Db {
   recompensas: Recompensa[];
   mensajes: Mensaje[];
   eventos: Evento[];
+  esperas: Espera[];
   sesion: Sesion | null;
 }
