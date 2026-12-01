@@ -183,6 +183,13 @@
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+
+  /* Solo se reactiva desde el control explícito del fondo público. */
+  .fondo-ambiental.movement-enabled::before,
+  .fondo-ambiental.movement-enabled::after {
+    animation-duration: 16s !important;
+    animation-iteration-count: infinite !important;
+  }
 }
 
 /* Barra de desplazamiento discreta en escritorio */
