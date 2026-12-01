@@ -80,7 +80,7 @@ function AccesoReal({ next, admin = false }: { next: string; admin?: boolean }) 
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
-  const valido = email.includes("@") && password.length >= 8;
+  const valido = email.includes("@") && password.length >= 6;
 
   const enviar = async () => {
     if (!valido || enviando) return;
@@ -140,7 +140,7 @@ function AccesoReal({ next, admin = false }: { next: string; admin?: boolean }) 
           />
         </Field>
 
-        <Field label="Contraseña" requerido hint="mínimo 8 caracteres">
+        <Field label="Contraseña" requerido hint="mínimo 6 caracteres">
           <input
             type="password"
             value={password}
