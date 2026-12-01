@@ -198,7 +198,7 @@ git push origin main
 
 Antes de pulsar:
 
-- `npm test` (357+ comprobaciones; ahora 237 de esquema).
+- `npm test` (364 comprobaciones: 38 + 88 + 238 de esquema).
 - `npm run typecheck`.
 - `npm run build`.
 - `npm run sql:generar` y comprobar que `supabase/aplicar_todo.sql` está actualizado (el CI lo exige).
