@@ -566,7 +566,7 @@ vinculación permanente y el panel de administrador con sus locales.
 | Cosa | Estado |
 |---|---|
 | Lectura NFC | La hace el móvil del cliente al acercar el chip: abre `/nfc/:token`. La app no lee chips. |
-| WhatsApp (recepción) | **Construido, sin desplegar.** Código y migraciones probados; faltan `supabase db push`, las funciones y la app de Meta. `npm run preflight` dice qué falta. |
+| WhatsApp (recepción) | **Desplegado, sin línea.** Las cuatro funciones están activas; falta configurar el número, la verificación de Meta y una prueba real. `npm run preflight` dice qué falta. |
 | WhatsApp / SMS (avisos de la app) | **Próximamente.** Los avisos quedan registrados; el envío desde el panel llega después. |
 | Cobro de la cuota | Suscripción de Stripe a **25 €/mes** (una unidad, no una por llavero). El panel la calcula igual para todos los locales. |
 | Reseñas, bonos, club, caja | No construidos. |
