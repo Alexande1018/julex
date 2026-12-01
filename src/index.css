@@ -268,7 +268,7 @@
     radial-gradient(ellipse at 76% 65%, rgb(207 198 178 / 24%) 0%, transparent 40%),
     radial-gradient(ellipse at 58% 8%, rgb(255 255 255 / 62%) 0%, transparent 34%);
   filter: blur(24px);
-  animation: julex-luz 34s ease-in-out infinite alternate;
+  animation: julex-luz 16s ease-in-out infinite alternate;
 }
 
 .fondo-ambiental::after {
@@ -277,7 +277,7 @@
     linear-gradient(0deg, transparent 0 34%, rgb(85 80 63 / 9%) 34.4% 35.2%, transparent 35.6% 62%, rgb(85 80 63 / 7%) 62.4% 63.2%, transparent 63.6%);
   filter: blur(14px);
   transform: rotate(-12deg) scale(1.18);
-  animation: julex-sombra 42s ease-in-out infinite alternate;
+  animation: julex-sombra 18s ease-in-out infinite alternate;
 }
 
 @keyframes julex-luz {
@@ -286,6 +286,6 @@
 }
 
 @keyframes julex-sombra {
-  from { translate: -9% -2%; }
-  to { translate: 9% 3%; }
+  from { transform: translateX(-13%) rotate(-12deg) scale(1.18); }
+  to { transform: translateX(13%) rotate(-12deg) scale(1.18); }
 }
