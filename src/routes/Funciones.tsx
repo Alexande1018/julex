@@ -386,11 +386,7 @@ export default function Funciones() {
           <h2 className="font-serif text-[24px] leading-tight text-ink sm:text-[26px]">
             Una herramienta para tu oficio.
           </h2>
-          <p className="mt-2 max-w-[58ch] text-[13px] leading-relaxed text-muted">
-            Eliges el oficio al crear el local y cambian las palabras y los servicios de partida. Lo
-            demás, fichas, llaveros y citas, es lo mismo.
-          </p>
-          <ul className="mt-5 grid gap-x-8 sm:grid-cols-2">
+          <ul className="mt-6 grid gap-x-8 sm:grid-cols-2">
             {[
               'Barbería',
               'Peluquería',
