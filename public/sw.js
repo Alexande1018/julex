@@ -3,7 +3,7 @@
    Estáticos con hash: caché primero (sus nombres cambian en cada despliegue).
    Sube la versión al publicar para tirar la caché vieja. */
 
-const CACHE = 'julex-v31';
+const CACHE = 'julex-v32';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg'];
 
 self.addEventListener('install', (evento) => {
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (evento) => {
 
   if (request.mode === 'navigate') {
     evento.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then((respuesta) => {
           const copia = respuesta.clone();
           caches.open(CACHE).then((c) => c.put('/index.html', copia));
@@ -51,7 +51,10 @@ self.addEventListener('fetch', (evento) => {
         (hit) =>
           hit ||
           fetch(request).then((respuesta) => {
-            if (respuesta.ok) {
+            // Nunca guardar el index.html de la SPA como si fuera un .js:
+            // envenenaría la caché y la ruta quedaría en blanco tras un despliegue.
+            const tipo = respuesta.headers.get('content-type') || '';
+            if (respuesta.ok && !tipo.includes('text/html')) {
               const copia = respuesta.clone();
               caches.open(CACHE).then((c) => c.put(request, copia));
             }
