@@ -46,4 +46,28 @@ La diferencia no está en la web ni en los flujos principales, que están probad
 
 ---
 
+## Actualización · 1 de diciembre, 23:30
+
+Se despliega `eb3edac` con tres cambios de agenda: editar una cita (día, hora,
+servicio, puesto y profesional), «Avísame si queda un hueco» en la reserva
+pública y citas recurrentes cada 1–4 semanas con el mismo puesto y profesional.
+
+- **Migraciones aplicadas** en el proyecto `lgcaqzraqhecyzxkgujh`: `0050_editar_cita`,
+  `0051_espera_publica` y `0052_series`. Verificado por la API de gestión:
+  columnas `serie_id`/`serie_cada_semanas`, tres funciones nuevas, índice
+  `citas_serie` y permisos (`anon` puede llamar a `pedir_espera`; `authenticated`
+  a `editar_cita` y `crear_serie`).
+- **Prueba real de la puerta pública**: `pedir_espera` con la clave anónima sobre
+  `barberia-pablo` devolvió `apuntado: true`, puesto 1, franja de tarde y ventana
+  2–8 de diciembre. La fila de prueba se borró después.
+- **Despliegue**: GitHub Actions run 58, conclusión `success`. La reserva pública
+  de producción carga servicios y 20 huecos sin errores de consola.
+- **Pruebas**: 279 de esquema, 88 de WhatsApp, 38 del asistente y 72 de flujos en
+  Chrome; `typecheck` y build de producción limpios.
+
+Los bloqueos de cobro, captcha, monitorización y pedidos de llaveros de arriba
+siguen abiertos: esta actualización no los toca.
+
+---
+
 Referencias: [auditoría integral](INFORME-AUDITORIA-2026-12-01.md) · [README](../README.md)
