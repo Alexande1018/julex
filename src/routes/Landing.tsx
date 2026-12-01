@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronDown, KeyRound, Nfc, QrCode } from 'lucide-react';
 import { useDb } from '../lib/store';
 import { haySupabase } from '../lib/supabase';
-import { Btn, Eyebrow, Pill, Wordmark, btnClases, cn } from '../components/ui';
+import { Pill, Wordmark, btnClases } from '../components/ui';
 import { Foto, PieFoto } from '../components/Foto';
 
 const ENTRADAS = [
@@ -11,37 +11,37 @@ const ENTRADAS = [
 ];
 
 const OFICIOS = [
-  { n: '01', nombre: 'Barbería' },
-  { n: '02', nombre: 'Peluquería' },
-  { n: '03', nombre: 'Salón de uñas' },
-  { n: '04', nombre: 'Estudio de tatuaje' },
-  { n: '05', nombre: 'Centro de estética' },
-  { n: '06', nombre: 'Centro de depilación' },
-  { n: '07', nombre: 'Peluquería canina' },
-  { n: '08', nombre: 'Spa' },
-  { n: '09', nombre: 'Lavado y estética del auto' },
-  { n: '10', nombre: 'Taller mecánico' },
-  { n: '11', nombre: 'Otros servicios' },
+  'Barbería',
+  'Peluquería',
+  'Salón de uñas',
+  'Estudio de tatuaje',
+  'Centro de estética',
+  'Centro de depilación',
+  'Peluquería canina',
+  'Spa',
+  'Lavado y estética del auto',
+  'Taller mecánico',
+  'Otros servicios',
 ];
 
 const PASOS = [
   {
     n: '01',
-    titulo: 'Alta en el mostrador',
+    titulo: 'Das de alta a un cliente',
     texto:
       'Nombre, lo que le gusta y un llavero que se vincula con el primer toque. Menos de noventa segundos, con el cliente delante.',
   },
   {
     n: '02',
-    titulo: 'El cliente se lo lleva',
+    titulo: 'Se lo lleva',
     texto:
-      'Su tarjeta digital funciona desde ese momento: fidelización, historial y pedir cita. Sin cuenta y sin instalar nada.',
+      'Su tarjeta funciona desde ese momento: historial, sellos y pedir cita. Sin cuenta y sin instalar nada.',
   },
   {
     n: '03',
     titulo: 'Vuelve, y ya le conoces',
     texto:
-      'Acerca el llavero al móvil y aparece la ficha. Deja de preguntar lo que ya te contó la última vez.',
+      'Acerca el llavero al móvil y aparece su ficha. No vuelves a preguntar lo que ya te contó.',
   },
 ];
 
@@ -72,15 +72,13 @@ export default function Landing() {
         {/* HERO */}
         <section className="mt-10 lg:mt-16 lg:grid lg:grid-cols-[1.02fr_0.98fr] lg:items-start lg:gap-12">
           <div>
-            <h1 className="display max-w-[22ch] text-[38px] leading-[1.04] text-ink sm:text-[48px] lg:text-[58px]">
-              La tecnología ideal para los negocios que trabajan
-              <span className="display-i text-[var(--brand)]"> con citas.</span>
+            <h1 className="display max-w-[20ch] text-[38px] leading-[1.04] text-ink sm:text-[48px] lg:text-[58px]">
+              El negocio que se acuerda de sus clientes.
             </h1>
-            <p className="mt-6 max-w-[52ch] text-[14.5px] leading-relaxed text-ink-soft">
-              Julex ayuda a los negocios que atienden con cita o con cola —de la barbería al lavadero
-              de coches— a llevar su negocio y a ofrecer una experiencia que invita a volver. Una nueva
-              forma de organizar el día, conocer a tus clientes y hacer crecer la relación con cada
-              visita.
+            <p className="mt-6 max-w-[54ch] text-[14.5px] leading-relaxed text-ink-soft">
+              JULEX reúne tus citas, los turnos de quien llega sin cita y la ficha de cada cliente.
+              Al acercar su llavero al móvil ves quién es, qué pidió la última vez y cuánto lleva sin
+              pasar por tu negocio.
             </p>
 
             <div className="mt-7 flex flex-wrap gap-2">
@@ -156,16 +154,14 @@ export default function Landing() {
 
         {/* OFICIOS */}
         <section className="mt-12 lg:mt-16">
-          <div className="flex items-baseline justify-between gap-4">
-            <Eyebrow>Un mismo JULEX, once oficios</Eyebrow>
-            <span className="num text-[10.5px] tracking-[0.14em] text-faint">01 — 11</span>
-          </div>
+          <h2 className="max-w-[32ch] font-serif text-[24px] leading-tight text-ink sm:text-[27px]">
+            Once oficios, la misma herramienta.
+          </h2>
 
           <ul className="mt-6 grid gap-x-8 sm:grid-cols-2">
-            {OFICIOS.map((o) => (
-              <li key={o.nombre} className="flex items-baseline gap-3 border-t border-line py-3">
-                <span className="num text-[10px] tracking-[0.14em] text-faint">{o.n}</span>
-                <span className="font-serif text-[17px] leading-tight text-ink">{o.nombre}</span>
+            {OFICIOS.map((nombre) => (
+              <li key={nombre} className="border-t border-line py-3">
+                <span className="font-serif text-[17px] leading-tight text-ink">{nombre}</span>
               </li>
             ))}
           </ul>
@@ -183,8 +179,8 @@ export default function Landing() {
             </div>
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/25 to-transparent" />
             <blockquote className="absolute inset-x-4 bottom-4 lg:inset-x-9 lg:bottom-8">
-              <p className="max-w-[30ch] font-serif text-[19px] italic leading-[1.16] text-ivory sm:text-[24px] lg:max-w-[34ch] lg:text-[29px]">
-                «Recordar lo que nos cuenta el cliente asegura que siempre estemos un paso adelante en su atención.»
+              <p className="max-w-[32ch] font-serif text-[19px] italic leading-[1.16] text-ivory sm:text-[24px] lg:max-w-[36ch] lg:text-[29px]">
+                Un cliente que vuelve no se gana con una oferta. Se gana acordándose de él.
               </p>
             </blockquote>
           </div>
@@ -201,14 +197,11 @@ export default function Landing() {
 
         {/* PASOS — banda oscura */}
         <section className="mt-14 -mx-5 bg-ink px-5 py-11 text-ivory sm:-mx-8 sm:px-8 lg:mx-0 lg:mt-20 lg:rounded-[2px] lg:px-12 lg:py-14">
-          <div className="flex items-baseline justify-between">
-            <span className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-ivory/45">
-              Cómo funciona
-            </span>
-            <span className="num text-[10.5px] tracking-[0.14em] text-ivory/30">01 — 03</span>
-          </div>
+          <h2 className="font-serif text-[24px] leading-tight text-ivory sm:text-[27px]">
+            Así se empieza.
+          </h2>
 
-          <div className="mt-9 grid gap-9 sm:grid-cols-3 sm:gap-10">
+          <div className="mt-8 grid gap-9 sm:grid-cols-3 sm:gap-10">
             {PASOS.map((p) => (
               <div key={p.n} className="border-t border-ivory/15 pt-5">
                 <span className="num display text-[32px] text-ivory/25">{p.n}</span>
@@ -223,7 +216,9 @@ export default function Landing() {
         {!haySupabase && (
         <section className="mt-12 lg:mt-16">
           <div className="flex items-baseline justify-between gap-4">
-            <Eyebrow>Simulador de llavero</Eyebrow>
+            <h2 className="font-serif text-[24px] leading-tight text-ink sm:text-[27px]">
+              Toca un llavero de prueba.
+            </h2>
             <Pill tono="warn">Simulado</Pill>
           </div>
           <p className="mt-2 max-w-[52ch] text-[12.5px] leading-relaxed text-muted">

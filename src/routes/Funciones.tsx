@@ -17,7 +17,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
-import { Eyebrow, Rule, Wordmark, btnClases } from '../components/ui';
+import { Rule, Wordmark, btnClases } from '../components/ui';
 import { CUOTA_MENSUAL, LLAVEROS_INCLUIDOS, MINIMO_PEDIDO, PRECIO_LLAVERO } from '../lib/precios';
 import { haySupabase } from '../lib/supabase';
 
@@ -60,40 +60,37 @@ function MarcoMovil({ src, alt }: { src: string; alt: string }) {
 
 const BLOQUES = [
   {
-    ceja: 'El día a día',
-    titulo: 'La cola y la agenda, en la misma pantalla.',
+    titulo: 'Los turnos y las citas, en la misma pantalla.',
     texto:
-      'Quién está esperando, quién ocupa cada sillón y qué viene después. La cola avanza sola al terminar un corte y la agenda reparte las citas entre los puestos sin pisarse.',
+      'Quién espera, quién ocupa cada puesto y qué viene después. Al terminar un servicio, el turno avanza solo y la agenda reparte las citas entre los puestos sin pisarse.',
     puntos: [
       'Quién espera y cuánto lleva, en vivo',
-      'Relevo automático al sillón que se queda libre',
+      'El turno pasa al puesto que se queda libre',
       'Agenda por día y por puesto, con la duración real',
-      'Citas creadas a mano cuando llaman por teléfono',
+      'Citas apuntadas a mano cuando llaman por teléfono',
     ],
     imagen: '/img/app/cola.webp',
-    alt: 'La cola de JULEX con un cliente en el sillón y dos esperando',
-    pie: 'La cola, con el cliente en el sillón y su tiempo corriendo.',
+    alt: 'Los turnos de JULEX con un cliente atendido y dos esperando',
+    pie: 'Los turnos, con el cliente atendido y su tiempo corriendo.',
   },
   {
-    ceja: 'El cliente',
     titulo: 'Su ficha, antes de que se siente.',
     texto:
-      'Acerca su llavero al móvil y aparece lo que necesitas: cómo corta, qué pidió la última vez, cuánto lleva sin venir y qué recompensa tiene pendiente. Sin buscar, sin preguntar, sin acordarte de memoria.',
+      'Acerca su llavero al móvil y aparece lo que necesitas: sus preferencias, qué pidió la última vez, cuánto lleva sin venir y qué recompensa tiene pendiente. Sin buscar ni preguntar otra vez.',
     puntos: [
-      'Cómo corta, notas y preferencias de atención',
+      'Preferencias y notas de atención',
       'Historial de visitas con servicio e importe',
       'Sellos de fidelización y recompensa disponible',
       'Su llavero y su tarjeta, a un toque',
     ],
     imagen: '/img/app/ficha.webp',
-    alt: 'Ficha de un cliente con cómo corta, sus visitas y su llavero',
+    alt: 'Ficha de un cliente con sus preferencias, sus visitas y su llavero',
     pie: 'Todo lo que sabes de él, en una pantalla.',
   },
   {
-    ceja: 'El negocio',
-    titulo: 'Los números que de verdad usas.',
+    titulo: 'Lo que ha pasado este mes, sin calcularlo a mano.',
     texto:
-      'Cuántos clientes tienes, cuántos han venido este mes, de dónde llegan las citas y quién lleva dos meses sin aparecer. Todo sale de las visitas que registras, no de una estimación.',
+      'Cuántos clientes tienes, cuántos han venido, de dónde llegan las citas y quién lleva dos meses sin aparecer. Todo sale de las visitas que registras.',
     puntos: [
       'Clientes activos, citas e ingresos del mes',
       'Origen de cada cita: QR, llavero u otras',
@@ -112,17 +109,17 @@ const GRUPOS = [
     funciones: [
       {
         Icon: ListOrdered,
-        titulo: 'La cola',
-        texto: 'Quién espera, quién está en el sillón y cuánto lleva cada uno. Se avanza con un toque.',
+        titulo: 'Los turnos',
+        texto: 'Quién espera, quién está atendido y cuánto lleva cada uno. Se avanza con un toque.',
       },
       {
         Icon: CalendarDays,
         titulo: 'Agenda por puesto',
-        texto: 'Un día por pantalla, una columna por sillón, con la duración real de cada servicio.',
+        texto: 'Un día por pantalla, una columna por puesto, con la duración real de cada servicio.',
       },
       {
         Icon: QrCode,
-        titulo: 'Reservas 24 h',
+        titulo: 'Reservas a cualquier hora',
         texto: 'El cliente reserva solo desde tu página o el QR del mostrador. Sin cuenta y sin llamar.',
       },
     ],
@@ -138,7 +135,8 @@ const GRUPOS = [
       {
         Icon: UserRound,
         titulo: 'Lo que le gusta',
-        texto: 'Su degradado, su máquina, lo que no quiere. Se escribe una vez y se recuerda siempre.',
+        texto:
+          'Sus preferencias, lo que no quiere y cómo le gusta que le atiendas. Se escribe una vez y se recuerda siempre.',
       },
       {
         Icon: Smartphone,
@@ -181,7 +179,7 @@ const GRUPOS = [
       {
         Icon: CreditCard,
         titulo: 'Pago automático',
-        texto: 'Alta, cuota mensual con tope, facturas y pausa para vacaciones de hasta 30 días.',
+        texto: 'Cuota mensual, facturas y pausa para vacaciones de hasta 30 días.',
       },
       {
         Icon: ShieldCheck,
@@ -203,27 +201,28 @@ const GRUPOS = [
 ];
 
 const CIFRAS = [
-  { dato: String(LLAVEROS_INCLUIDOS), texto: 'llaveros incluidos en el alta' },
-  { dato: `${CUOTA_MENSUAL} €`, texto: 'al mes, sin alta: pagas la primera mensualidad' },
-  { dato: '60 días', texto: 'y sabes quién no vuelve' },
+  { dato: String(LLAVEROS_INCLUIDOS), texto: 'llaveros incluidos, grabados y listos' },
+  { dato: `${CUOTA_MENSUAL} €`, texto: 'al mes, sin alta ni permanencia' },
+  { dato: '60 días', texto: 'sin venir y lo ves en el panel' },
   { dato: '0', texto: 'apps que instalar tus clientes' },
 ];
 
 const PASOS = [
   {
     n: '01',
-    titulo: 'Crea tu negocio',
-    texto: 'Nombre, oficio y tus datos. En dos minutos tienes panel, página de reservas y servicios.',
+    titulo: 'Creas tu negocio',
+    texto:
+      'Nombre, oficio y dirección de envío. En unos minutos tienes panel, página de reservas y tus primeros llaveros.',
   },
   {
     n: '02',
-    titulo: 'Da de alta a tus clientes',
+    titulo: 'Das de alta a tus clientes',
     texto: 'Nombre, lo que le gusta y un llavero. Menos de noventa segundos, con el cliente delante.',
   },
   {
     n: '03',
-    titulo: 'Trabaja como siempre',
-    texto: 'La cola, la agenda y el llavero hacen el resto. Tú sigues cortando; JULEX recuerda.',
+    titulo: 'Trabajas como siempre',
+    texto: 'Los turnos, la agenda y el llavero hacen el resto. Tú sigues atendiendo; JULEX recuerda.',
   },
 ];
 
@@ -281,13 +280,14 @@ export default function Funciones() {
         {/* Héroe */}
         <section className="mt-10 grid items-center gap-10 lg:mt-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
           <div>
-            <Eyebrow>Funciones</Eyebrow>
-            <h1 className="display mt-3 max-w-[24ch] text-[38px] leading-[1.04] text-ink sm:text-[46px]">
-              Todo lo que hace JULEX, <span className="display-i text-[var(--brand)]">sin adornos.</span>
+            <h1 className="display max-w-[22ch] text-[38px] leading-[1.04] text-ink sm:text-[46px]">
+              Tu agenda, tus turnos y tus clientes.{' '}
+              <span className="display-i text-[var(--brand)]">Nada más.</span>
             </h1>
-            <p className="mt-5 max-w-[52ch] text-[14.5px] leading-relaxed text-ink-soft">
-              Tu agenda, tu cola, tus clientes y sus llaveros. Y lo que casi nadie tiene: saber quién no
-              vuelve y poder avisarle en dos toques.
+            <p className="mt-5 max-w-[54ch] text-[14.5px] leading-relaxed text-ink-soft">
+              Organizar el día, recordar a cada cliente, avisar a quien no vuelve y ver lo que ha
+              entrado este mes. Eso es todo, y está pensado para hacerse en el mostrador, entre
+              cliente y cliente.
             </p>
             <div className="mt-7 flex flex-wrap gap-2">
               <Link to={cta} className={btnClases('primary', 'lg', 'px-6')}>
@@ -301,7 +301,7 @@ export default function Funciones() {
 
           <div>
             <MarcoMovil src="/img/app/tarjeta.webp" alt="Tarjeta del cliente en el móvil" />
-            <p className="mt-3 text-center text-[10.5px] uppercase tracking-[0.12em] text-faint">
+            <p className="mt-3 text-center text-[11px] text-faint">
               La tarjeta que ve tu cliente
             </p>
           </div>
@@ -313,14 +313,13 @@ export default function Funciones() {
         <div className="space-y-16">
           {BLOQUES.map((b, i) => (
             <section
-              key={b.ceja}
+              key={b.titulo}
               className={`grid gap-8 lg:items-center lg:gap-14 ${
                 i % 2 ? 'lg:grid-cols-[0.95fr_1.05fr]' : 'lg:grid-cols-[1.05fr_0.95fr]'
               }`}
             >
               <div className={i % 2 ? 'lg:order-2' : ''}>
-                <Eyebrow>{b.ceja}</Eyebrow>
-                <h2 className="mt-2 font-serif text-[26px] leading-[1.15] text-ink sm:text-[30px]">
+                <h2 className="font-serif text-[26px] leading-[1.15] text-ink sm:text-[30px]">
                   {b.titulo}
                 </h2>
                 <p className="mt-3 text-[13.5px] leading-relaxed text-ink-soft">{b.texto}</p>
@@ -355,17 +354,15 @@ export default function Funciones() {
 
         {/* Rejilla de funciones */}
         <section className="mt-14">
-          <Eyebrow>Explora las funciones</Eyebrow>
-          <h2 className="mt-2 max-w-[30ch] font-serif text-[28px] leading-[1.15] text-ink sm:text-[32px]">
-            Quince cosas que ya están hechas.
+          <h2 className="max-w-[30ch] font-serif text-[28px] leading-[1.15] text-ink sm:text-[32px]">
+            Todo lo que puedes usar desde el primer día.
           </h2>
 
           <div className="mt-8 space-y-10">
             {GRUPOS.map((g) => (
               <div key={g.ceja}>
                 <div className="flex items-baseline justify-between gap-3 border-b border-line pb-2">
-                  <span className="eyebrow">{g.ceja}</span>
-                  <span className="num text-[10.5px] text-faint">{g.funciones.length}</span>
+                  <h3 className="font-serif text-[17px] leading-tight text-ink">{g.ceja}</h3>
                 </div>
                 <div className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                   {g.funciones.map((f) => (
@@ -386,28 +383,29 @@ export default function Funciones() {
 
         {/* Oficios */}
         <section className="mt-14 rounded-[4px] border border-line bg-paper px-6 py-7">
-          <Eyebrow>Un mismo JULEX, once oficios</Eyebrow>
+          <h2 className="font-serif text-[24px] leading-tight text-ink sm:text-[26px]">
+            Once oficios, la misma herramienta.
+          </h2>
           <p className="mt-2 max-w-[58ch] text-[13px] leading-relaxed text-muted">
-            Eliges el oficio al crear el local y cambian las palabras y los servicios de partida. Lo demás
-            —fichas, llaveros, citas— es lo mismo.
+            Eliges el oficio al crear el local y cambian las palabras y los servicios de partida. Lo
+            demás, fichas, llaveros y citas, es lo mismo.
           </p>
           <ul className="mt-5 grid gap-x-8 sm:grid-cols-2">
             {[
-              { n: '01', nombre: 'Barbería' },
-              { n: '02', nombre: 'Peluquería' },
-              { n: '03', nombre: 'Salón de uñas' },
-              { n: '04', nombre: 'Estudio de tatuaje' },
-              { n: '05', nombre: 'Centro de estética' },
-              { n: '06', nombre: 'Centro de depilación' },
-              { n: '07', nombre: 'Peluquería canina' },
-              { n: '08', nombre: 'Spa' },
-              { n: '09', nombre: 'Lavado y estética del auto' },
-              { n: '10', nombre: 'Taller mecánico' },
-              { n: '11', nombre: 'Otros servicios' },
-            ].map((o) => (
-              <li key={o.nombre} className="flex items-baseline gap-3 border-t border-line py-2.5">
-                <span className="num text-[10px] tracking-[0.14em] text-faint">{o.n}</span>
-                <span className="font-serif text-[16px] leading-tight text-ink">{o.nombre}</span>
+              'Barbería',
+              'Peluquería',
+              'Salón de uñas',
+              'Estudio de tatuaje',
+              'Centro de estética',
+              'Centro de depilación',
+              'Peluquería canina',
+              'Spa',
+              'Lavado y estética del auto',
+              'Taller mecánico',
+              'Otros servicios',
+            ].map((nombre) => (
+              <li key={nombre} className="border-t border-line py-2.5">
+                <span className="font-serif text-[16px] leading-tight text-ink">{nombre}</span>
               </li>
             ))}
           </ul>
@@ -415,7 +413,9 @@ export default function Funciones() {
 
         {/* Pasos */}
         <section className="mt-14">
-          <Eyebrow>Comenzar es fácil</Eyebrow>
+          <h2 className="font-serif text-[24px] leading-tight text-ink sm:text-[26px]">
+            Empezar, paso a paso.
+          </h2>
           <div className="mt-6 grid gap-6 sm:grid-cols-3">
             {PASOS.map((p) => (
               <div key={p.n} className="border-t border-line pt-3">
@@ -431,7 +431,9 @@ export default function Funciones() {
 
         {/* Preguntas */}
         <section>
-          <Eyebrow>Preguntas frecuentes</Eyebrow>
+          <h2 className="font-serif text-[24px] leading-tight text-ink sm:text-[26px]">
+            Preguntas frecuentes
+          </h2>
           <div className="mt-4 divide-y divide-line-soft">
             {PREGUNTAS.map((p) => (
               <details key={p.q} className="group py-3">
@@ -451,10 +453,11 @@ export default function Funciones() {
         <section className="mt-14 overflow-hidden rounded-[4px] border border-line bg-paper">
           <div className="grid items-center gap-6 px-6 py-8 sm:grid-cols-[1.2fr_0.8fr]">
             <div>
-              <h2 className="font-serif text-[26px] leading-tight text-ink">¿Lo ves para tu negocio?</h2>
-              <p className="mt-2 max-w-[44ch] text-[12.5px] leading-relaxed text-muted">
-                Sin alta: {CUOTA_MENSUAL} €/mes + IVA, con {LLAVEROS_INCLUIDOS} llaveros incluidos. Cada
-                llavero de más, {PRECIO_LLAVERO} € una sola vez. Sin permanencia.
+              <h2 className="font-serif text-[26px] leading-tight text-ink">Cuando quieras, empezamos.</h2>
+              <p className="mt-2 max-w-[46ch] text-[12.5px] leading-relaxed text-muted">
+                Pagas la primera mensualidad ({CUOTA_MENSUAL} € + IVA) y recibes {LLAVEROS_INCLUIDOS}{' '}
+                llaveros. Después, {CUOTA_MENSUAL} €/mes. Cada llavero de más, {PRECIO_LLAVERO} € una
+                sola vez. Sin alta ni permanencia.
               </p>
               <div className="mt-5 flex flex-wrap gap-2">
                 <Link to={cta} className={btnClases('primary', 'lg', 'px-6')}>
