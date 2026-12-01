@@ -576,7 +576,7 @@ No es un “no” al producto. Es un “no” a cobrar sin supervisión con el c
 
 ## 9. Estado de las correcciones (actualización del 1 dic 2026, 16:10)
 
-> El propietario indicó que **ya ha probado un pago real**. Esta auditoría no lo ha re-verificado; el resto de hallazgos se ha corregido en el repositorio y queda pendiente de aplicar la migración, desplegar las funciones y desplegar la web. Hasta que eso ocurra, producción sigue como estaba.
+> El propietario indicó que **ya ha probado un pago real**. Esta auditoría no lo ha re-verificado. Las correcciones se aplicaron en producción el 1 de diciembre a las 16:35; el detalle está en la sección 10. La prueba de pago con la **versión nueva** sigue pendiente.
 
 | Hallazgo | Estado | Qué se hizo | Qué falta para cerrarlo |
 |---|---|---|---|
@@ -613,6 +613,30 @@ No es un “no” al producto. Es un “no” a cobrar sin supervisión con el c
 | P3-12 correo sin verificar | Pendiente | — | Verificación o aceptar el riesgo por escrito. |
 
 **Conclusión de la actualización:** las correcciones están en el repositorio, con pruebas de esquema (238) y build. Producción **no** se ha tocado. Para que el veredicto cambie hace falta aplicar la migración, desplegar las funciones y la web, y ejecutar la lista de aceptación del runbook.
+
+## 10. Activación en producción (1 dic 2026, 16:35)
+
+| Paso | Resultado |
+|---|---|
+| Migración `0048` | Aplicada en 64 bloques, **64/64** sin error. Columnas, funciones, triggers y políticas verificadas. |
+| Auth de Supabase | `site_url=https://julex.app`, `uri_allow_list=https://julex.app/**`, `disable_signup=true`, contraseña mínima 8. |
+| Funciones edge | `stripe-checkout`, `stripe-portal`, `stripe-pausa`, `stripe-recepcion`, `stripe-webhook` (sin JWT) y `asistente` desplegadas. |
+| Web | Push a `main` (`58e5ed3`); GitHub Actions en verde; Cloudflare Pages publica el bundle nuevo (`index-BMIDQCdT.js`). |
+| Cabeceras | HSTS, CSP, `X-Frame-Options: DENY`, `Permissions-Policy` y COOP activas en `https://julex.app`. |
+| Validaciones | `crear_local` → 401; alta inválida → `nombre_invalido`; reserva pasada → `hora_pasada`; 03:00 → `fuera_de_horario`. |
+| Web pública | Portada, `/alta` (NIF y factura), `/recuperar`, login y `/cita/barberia-pablo` cargan sin errores de consola ni de CSP. |
+| Cobro programado | `pg_cron` tiene `revisar_cobros()` a las 06:00, activo. |
+
+**Pendiente de configuración o decisión:**
+
+- **Stripe:** revisar en el panel los datos fiscales del emisor (NIF y dirección), la serie de facturas, el portal y los eventos del webhook. La clave no se puede leer desde la API de Supabase (los secretos se devuelven como hash), así que no se ha podido verificar por API.
+- **Pago real con la versión nueva:** el checkout ahora exige NIF y crea el cliente con `tax_id_data`; hace falta una compra de prueba más (30,25 €) con la versión desplegada, y reembolso/cancelación.
+- **SMTP:** no hay SMTP propio; la recuperación de contraseña usa el correo por defecto de Supabase. Configurar un proveedor y probar el enlace a `/nueva-clave`.
+- **Copias:** `pitr_enabled=false` y la lista de backups está vacía. Activar PITR/copias y probar una restauración.
+- **`www`:** el token de Cloudflare disponible no lista la zona; el redirect `www → apex` queda pendiente en el panel.
+- **Locales existentes:** Barbería Pablo y Barbería Centro siguen `al_dia` con `proximo_pago` nulo; JULY NAILS está suspendido. No se han tocado. Decidir si son demos o si deben entrar en la escalera de cobro.
+- **Pedidos:** los 3 pedidos existentes están cerrados (2 cancelados, 1 enviado); no hay pedidos abiertos.
+- **P2-03/P2-11/P3-10/P3-12:** alertas externas, captcha, bundle y verificación de correo siguen pendientes.
 
 ## Anexo A · Evidencia guardada
 

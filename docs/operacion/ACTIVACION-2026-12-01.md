@@ -1,5 +1,7 @@
 # JULEX · Activación de las correcciones de la auditoría
 
+> **Estado: aplicado en producción el 1 de diciembre de 2026 a las 16:35.** Migración 64/64, funciones desplegadas y web publicada. Esta guía queda para reinstalaciones, revisión y rollback. Lo que sigue pendiente de configuración está en la sección 10 del informe de auditoría.
+
 **Fecha:** 1 de diciembre de 2026
 **Migración:** `supabase/migrations/0048_endurecer_produccion.sql`
 **Funciones:** `stripe-checkout`, `stripe-webhook`, `stripe-portal`, `stripe-pausa`, `stripe-recepcion`
