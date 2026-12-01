@@ -3,6 +3,8 @@
 > Informe técnico para el propietario y para el equipo de desarrollo.
 > Alcance autorizado: repositorio, aplicación en producción y una cuenta de prueba creada para la auditoría.
 > No se ha modificado código, configuración ni despliegue. No se han realizado cobros ni envíos reales.
+>
+> **Estado actual y checklist de producción:** [ESTADO-PRODUCCION-2026-12-01.md](ESTADO-PRODUCCION-2026-12-01.md).
 
 ---
 

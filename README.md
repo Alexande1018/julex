@@ -3,9 +3,11 @@
 Herramienta para negocios con llavero NFC: la cola o la agenda del día, la ficha de cada cliente y su
 tarjeta de socio. Sirve igual para una barbería, un salón de uñas, un centro de estética o un lavadero
 de coches, y cambia su vocabulario según el oficio del local.
-**Estado: en producción.** Supabase real en Frankfurt, cobro con Stripe, asistente conversacional y
-publicación en Cloudflare Pages. Cada `git push` a `main` construye y publica desde GitHub Actions;
-`scripts/desplegar.sh` queda como respaldo manual.
+**Estado: web en producción; servicio en piloto controlado.** Supabase real en Frankfurt, cobro con
+Stripe, asistente conversacional y publicación en Cloudflare Pages. Cada `git push` a `main` construye
+y publica desde GitHub Actions; `scripts/desplegar.sh` queda como respaldo manual. El detalle del
+estado comercial y lo que falta antes de abrir a clientes de pago está en
+[`auditoria/ESTADO-PRODUCCION-2026-12-01.md`](auditoria/ESTADO-PRODUCCION-2026-12-01.md).
 
 - Alta: **0 €**. Pagas la **primera mensualidad de 25 €** con **10 llaveros** incluidos.
 - Cuota: **25 €/mes**, plana. Cada llavero de más, **2 € una sola vez** (mínimo 5 por pedido).
@@ -29,6 +31,12 @@ exceeded`. Es facturación, no código.
 
 Las variables viven en `.env.local` (ignorado por git); sin ellas la app arranca en modo local con
 datos de ejemplo.
+
+**Estado comercial.** La web está publicada y estable. No hay ninguna suscripción activa y el primer
+pago real todavía no se ha completado: el flujo alta → Stripe → webhook está desplegado, pero no
+verificado con una tarjeta. Antes de abrir a clientes de pago: esa prueba, el cobro de los locales
+creados desde el admin, captcha/límite en el alta y monitorización. Para un piloto de 3-5 locales, con
+el primer pago mirado a mano, sí.
 
 ## Conectar Supabase (modo real)
 
@@ -331,7 +339,7 @@ propuesta que el barbero acepta— o pedir ayuda. El formulario sigue debajo, po
 - **Secretos** en Supabase: `ASISTENTE_LLM_URL`, `ASISTENTE_LLM_KEY`, `ASISTENTE_LLM_MODEL`
   (por defecto `deepseek-flash`). Sin ellos la función responde «modo prueba» y no gasta nada.
 
-Pruebas: `npm run test:asistente` (35 comprobaciones del motor, sin Deno ni clave).
+Pruebas: `npm run test:asistente` (38 comprobaciones del motor, sin Deno ni clave).
 
 ## Recepción por WhatsApp
 
@@ -526,11 +534,13 @@ migración `0043_precios_25.sql` y en los precios de Stripe: se cambian juntos o
 **Compañero de trabajo.** El panel abre con un saludo y un resumen de lo que
 importa hoy: citas de mañana, huecos por cancelación con clientes a los que les encajan, clientes a
 los que ya toca volver, reseñas recién terminadas y cumpleaños. Cada sugerencia trae el mensaje
-escrito; se envía desde el WhatsApp del propio local con un enlace `wa.me`, sin API de Meta ni
-servicios externos. El compañero registra cada envío en `mensajes_log` con su motivo y, cuando toca,
-el hueco propuesto, y mide resultados con reglas explícitas: una recuperación exige que el cliente
-vuelva después; un hueco, que la cita se cree en ese mismo rato. Ventana de 30 días. La lógica vive
-en `src/lib/companero.ts`; el cumpleaños se guarda en `clientes.cumple`.
+escrito; se envía desde el WhatsApp del propio local con un enlace `wa.me` o desde su app de SMS, sin
+API de Meta ni servicios externos. El compañero registra cada envío en `mensajes_log` con su motivo y,
+cuando toca, el hueco propuesto, y mide resultados con reglas explícitas: una recuperación exige que
+el cliente vuelva después; un hueco, que la cita se cree en ese mismo rato. Ventana de 30 días. Las
+reseñas se proponen **una hora después** de cerrar la visita, con el enlace de Google que el local haya
+guardado en el alta o en Ajustes. La lógica vive en `src/lib/companero.ts`; el cumpleaños se guarda en
+`clientes.cumple`.
 
 **Suscripciones anteriores.** Las que nacieron con el precio viejo (1 € por llavero, 15-40 €/mes) no
 se cambian solas. `npm run migrar:suscripciones -- --precio price_…` enseña qué haría y
@@ -576,9 +586,12 @@ vinculación permanente y el panel de administrador con sus locales.
 |---|---|
 | Lectura NFC | La hace el móvil del cliente al acercar el chip: abre `/nfc/:token`. La app no lee chips. |
 | WhatsApp (recepción) | **Desplegado, sin línea.** Las cuatro funciones están activas; falta configurar el número, la verificación de Meta y una prueba real. `npm run preflight` dice qué falta. |
-| WhatsApp / SMS (avisos de la app) | **Próximamente.** Los avisos quedan registrados; el envío desde el panel llega después. |
+| WhatsApp / SMS (avisos de la app) | **Manual.** El compañero prepara el texto y abre WhatsApp o la app de SMS; el envío automático, sin intervención, sigue pendiente. |
 | Cobro de la cuota | Suscripción de Stripe a **25 €/mes** (una unidad, no una por llavero). El panel la calcula igual para todos los locales. |
-| Reseñas, bonos, club, caja | No construidos. |
+| Reseñas | **Construidas.** Se piden una hora después de cerrar la visita; la petición es manual y se mide. |
+| Bonos, club y caja | No construidos. |
+| Cobro real | Sin suscripciones activas; falta la primera prueba de pago real. |
+| Alta desde el admin | Crea locales sin fecha de pago: no se cobran solos. |
 
 Los ingresos se calculan **a precio de tarifa** a partir de visitas registradas; la caja real
 (efectivo, tarjeta, bonos) no existe todavía.
@@ -690,13 +703,21 @@ Pendiente de probar en hardware: lectura de un chip físico y enlaces universale
 
 ## Lo que falta (y en qué orden)
 
-1. **Fotos reales** de locales y barberos: las de la web siguen siendo de archivo.
-2. **Desplegar la recepción por WhatsApp**: aplicar `0031`–`0036`, desplegar `wa-*` y dar de
-   alta la app de Meta. Los pasos, en [`docs/whatsapp/meta-pasos.md`](docs/whatsapp/meta-pasos.md).
-3. **Caja**: cobros en efectivo, tarjeta y bonos, para separar ingresos reales de estimados.
-4. **Bonos, club y reseñas**, cuando haya locales usándolo.
-5. **Multi-barbero y permisos**.
-6. **Piloto con 3–5 locales** antes de abrir más oficios.
+Orden de cierre antes de abrir a clientes de pago:
+
+1. **Prueba de pago real** con una tarjeta propia: alta, pago, webhook, local `al_dia`, `proximo_pago`
+   y suscripción; después, reembolso o cancelación. Es el único bloqueo que no se puede sustituir con
+   una revisión de código.
+2. **Cobro de los locales creados desde el admin**: poner `pendiente` y `proximo_pago` al crearlos, o
+   usar solo el alta pública. Decidir qué pasa con Barbería Centro y Barbería Pablo, hoy `al_dia` sin
+   suscripción.
+3. **Límite o captcha** en el alta y la reserva públicas.
+4. **Monitorización** de errores y alertas.
+5. **Pedido de llaveros solo tras el pago** (o comprobación obligatoria antes de enviar).
+6. **Piloto con 3–5 locales**, con el primer pago mirado a mano.
+
+Después: fotos reales de locales, caja, bonos y club, multi-barbero, y conectar la recepción por
+WhatsApp (las funciones ya están desplegadas; falta línea, verificación de Meta y prueba real).
 
 ---
 
