@@ -245,7 +245,7 @@ async function main() {
   ok(sinFicha.rows[0].f === null, 'Un token inventado no devuelve nada');
 
   const pedida = await db.query(
-    `select solicitar_cita($1, (select id from servicios where barberia_id = $2 limit 1), now() + interval '1 day', 'Cliente Dos', '611111111') as id`,
+    `select solicitar_cita($1, (select id from servicios where barberia_id = $2 limit 1), ((current_date + 2) + time '10:00') at time zone 'Europe/Madrid', 'Cliente Dos', '611111111') as id`,
     ['barberia-paco', barberiaId],
   );
   ok(!!pedida.rows[0].id, 'solicitar_cita() crea la cita');
@@ -1178,10 +1178,10 @@ async function main() {
 
   /* Mover la cita */
   const nueva = (
-    await db.query(`select mover_cita($1, $2, (select now() + interval '4 days')) as id`, [
-      aTok,
-      citaId,
-    ])
+    await db.query(
+      `select mover_cita($1, $2, ((current_date + 4) + time '10:00') at time zone 'Europe/Madrid') as id`,
+      [aTok, citaId],
+    )
   ).rows[0].id;
   const vieja = (await db.query(`select estado from citas where id = $1`, [citaId])).rows[0];
   const creada = (await db.query(`select origen, estado from citas where id = $1`, [nueva])).rows[0];
@@ -1202,13 +1202,16 @@ async function main() {
   for (const s of sillones) {
     await db.query(
       `insert into citas (barberia_id, cliente_id, servicio_id, inicio, estado, origen, silla_id)
-       values ($1, $2, $3, now() + interval '6 days', 'confirmada', 'manual', $4)`,
+       values ($1, $2, $3, ((current_date + 6) + time '10:00') at time zone 'Europe/Madrid', 'confirmada', 'manual', $4)`,
       [barberiaId, aCli, svc.id, s.id],
     );
   }
   let ocupado = false;
   try {
-    await db.query(`select mover_cita($1, $2, (select now() + interval '6 days'))`, [aTok, nueva]);
+    await db.query(
+      `select mover_cita($1, $2, ((current_date + 6) + time '10:00') at time zone 'Europe/Madrid')`,
+      [aTok, nueva],
+    );
   } catch (e) {
     ocupado = e.message.includes('horario_ocupado');
   }
