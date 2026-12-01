@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import FondoAmbiental from '../components/FondoAmbiental';
 import {
   BarChart3,
   CalendarDays,
@@ -262,8 +263,9 @@ export default function Funciones() {
   const ctaTexto = haySupabase ? 'Crear mi negocio' : 'Entrar en la demo';
 
   return (
-    <div className="grain min-h-dvh bg-ivory">
-      <div className="mx-auto w-full max-w-5xl px-5 pb-16 pt-6 sm:px-8">
+    <div className="grain relative isolate min-h-dvh bg-ivory">
+      <FondoAmbiental />
+      <div className="relative z-10 mx-auto w-full max-w-5xl px-5 pb-16 pt-6 sm:px-8">
         <header className="flex items-center justify-between">
           <Wordmark />
           <nav className="flex items-center gap-4 text-[11px] font-semibold uppercase tracking-[0.12em]">

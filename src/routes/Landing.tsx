@@ -4,6 +4,7 @@ import { useDb } from '../lib/store';
 import { haySupabase } from '../lib/supabase';
 import { Pill, Wordmark, btnClases } from '../components/ui';
 import { Foto, PieFoto } from '../components/Foto';
+import FondoAmbiental from '../components/FondoAmbiental';
 import { CUOTA_MENSUAL, LLAVEROS_INCLUIDOS } from '../lib/precios';
 
 const ENTRADAS = [
@@ -62,8 +63,9 @@ export default function Landing() {
   const tarjetaDemo = ejemplo ? `/c/${ejemplo.tokenPublico}` : '/';
 
   return (
-    <div className="grain min-h-dvh bg-ivory">
-      <div className="mx-auto w-full max-w-5xl px-5 pb-16 pt-6 sm:px-8">
+    <div className="grain relative isolate min-h-dvh bg-ivory">
+      <FondoAmbiental />
+      <div className="relative z-10 mx-auto w-full max-w-5xl px-5 pb-16 pt-6 sm:px-8">
         <header className="flex items-center justify-between">
           <Wordmark />
           <div className="flex items-center gap-3">
