@@ -207,10 +207,17 @@ async function crearSuscripcionDeAlta(sesion: any) {
 }
 
 async function barberiaDeFactura(factura: any): Promise<string | null> {
-  const directo = factura.subscription_details?.metadata?.barberia_id;
+  // Formato 2024 y formato 2025/2026 (parent.subscription_details).
+  const directo =
+    factura.subscription_details?.metadata?.barberia_id ??
+    factura.parent?.subscription_details?.metadata?.barberia_id;
   if (directo) return directo;
 
-  const subId = typeof factura.subscription === 'string' ? factura.subscription : null;
+  const subId =
+    (typeof factura.subscription === 'string' ? factura.subscription : null) ??
+    (typeof factura.parent?.subscription_details?.subscription === 'string'
+      ? factura.parent.subscription_details.subscription
+      : null);
   if (!subId) return null;
 
   try {
@@ -280,7 +287,11 @@ Deno.serve(async (req) => {
         const barberiaId = await barberiaDeFactura(factura);
         if (barberiaId) {
           await marcarPago(barberiaId, null, 'pagado');
-          const subId = typeof factura.subscription === 'string' ? factura.subscription : null;
+          const subId =
+            (typeof factura.subscription === 'string' ? factura.subscription : null) ??
+            (typeof factura.parent?.subscription_details?.subscription === 'string'
+              ? factura.parent.subscription_details.subscription
+              : null);
           if (subId) {
             const sub = await stripe.subscriptions.retrieve(subId);
             await guardarSuscripcion(sub);
