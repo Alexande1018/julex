@@ -149,9 +149,10 @@ npm run test:e2e
 Si tienes `.env.local`, `npm run build` compila en **modo real** y la suite, que da por hechos los
 datos de demostración, no sirve: usa `build:demo`/`preview:demo` para probar.
 
-Cincuenta y nueve comprobaciones sobre los flujos que importan: portada, ruta protegida, acceso, cierre de un
+Setenta y dos comprobaciones sobre los flujos que importan: portada, ruta protegida, acceso, cierre de un
 servicio (con el contador de visitas), alta de cliente, tarjeta por token, el código enumerable
-rechazado, reserva, el PIN de la tarjeta (ponerlo, cerrarla, negarlo, abrirla y quitarlo), salida con
+rechazado, reserva, editar una cita, series recurrentes, lista de espera pública, el PIN de la tarjeta
+(ponerlo, cerrarla, negarlo, abrirla y quitarlo), salida con
 y sin sesión, service worker, manifest y consola limpia. Cada
 ejecución abre un navegador nuevo (sin sesión y sin datos), así que no toca tu navegador de trabajo.
 
@@ -166,11 +167,12 @@ npm run test:esquema
 
 Levanta un **PostgreSQL 18 real en WASM** (PGlite), crea los roles y los esquemas `auth`/`storage`
 que Supabase ya trae, aplica las migraciones tal cual y comprueba las reglas del negocio:
-209 comprobaciones sobre el alta del local, las sillas, la coherencia de los llaveros, `atender_cola()` en
+279 comprobaciones sobre el alta del local, las sillas, la coherencia de los llaveros, `atender_cola()` en
 transacción, la recompensa que salta exactamente en la meta, el canje que no borra historial, la
 ficha pública, la disponibilidad real (horario, descansos y bloqueos), la reserva sin dobles, la
 cancelación con sus reglas, la baja del cliente, el PIN de la tarjeta (hash, intentos y bloqueo), el
-asistente (propuestas, mover cita, topes y coste) y la idempotencia de los avisos de Stripe.
+asistente (propuestas, mover cita, topes y coste), editar una cita, las series recurrentes, la lista
+de espera pública y la idempotencia de los avisos de Stripe.
 
 Es la forma de saber que el SQL es válido **antes** de tocar el proyecto real. Única adaptación: el
 test quita la línea de `pgcrypto` porque en PG 18 `gen_random_uuid()` es nativo; en Supabase la
