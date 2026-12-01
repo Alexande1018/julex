@@ -621,18 +621,33 @@ No es un “no” al producto. Es un “no” a cobrar sin supervisión con el c
 | Migración `0048` | Aplicada en 64 bloques, **64/64** sin error. Columnas, funciones, triggers y políticas verificadas. |
 | Auth de Supabase | `site_url=https://julex.app`, `uri_allow_list=https://julex.app/**`, `disable_signup=true`, contraseña mínima 8. |
 | Funciones edge | `stripe-checkout`, `stripe-portal`, `stripe-pausa`, `stripe-recepcion`, `stripe-webhook` (sin JWT) y `asistente` desplegadas. |
-| Web | Push a `main` (`58e5ed3`); GitHub Actions en verde; Cloudflare Pages publica el bundle nuevo (`index-BMIDQCdT.js`). |
+| Web | Push a `main`; GitHub Actions en verde; Cloudflare Pages publica el bundle nuevo del commit `58e5ed3`. |
 | Cabeceras | HSTS, CSP, `X-Frame-Options: DENY`, `Permissions-Policy` y COOP activas en `https://julex.app`. |
 | Validaciones | `crear_local` → 401; alta inválida → `nombre_invalido`; reserva pasada → `hora_pasada`; 03:00 → `fuera_de_horario`. |
 | Web pública | Portada, `/alta` (NIF y factura), `/recuperar`, login y `/cita/barberia-pablo` cargan sin errores de consola ni de CSP. |
 | Cobro programado | `pg_cron` tiene `revisar_cobros()` a las 06:00, activo. |
 
+**Panel verificado el 1 dic 2026 (Stripe y Supabase):**
+
+| Comprobación | Resultado |
+|---|---|
+| Stripe · datos fiscales del emisor | Estaban **vacíos**. Se rellenaron y guardaron el nombre legal, el NIF y el número de IVA; la dirección comercial está completa (Alicante, 03014) y la cuenta figura **Activa**, sin tareas pendientes. |
+| Stripe · webhook | Destino `https://lgcaqzraqhecyzxkgujh.supabase.co/functions/v1/stripe-webhook`, **Activo**, **8 eventos** (checkout, suscripción creada/actualizada/borrada/pausada/reanudada, factura pagada/fallida) y **0 % de errores**. |
+| Stripe · portal | Configuración de portal `bpc_…` existente; la vista previa permite cancelar la suscripción y actualizar el método de pago. |
+| Stripe · precios e IVA | Productos JULEX (cuota, primera mensualidad, llavero extra) y complemento de recepción; tipo de IVA **21 %**, **no incluido**, activo. |
+| Supabase · Auth | `site_url=https://julex.app`, redirect `https://julex.app/**`, registro público desactivado, confirmación de correo activada. |
+| Supabase · plan | **FREE**. `pitr_enabled=false` y la lista de backups vacía. |
+
 **Pendiente de configuración o decisión:**
 
-- **Stripe:** revisar en el panel los datos fiscales del emisor (NIF y dirección), la serie de facturas, el portal y los eventos del webhook. La clave no se puede leer desde la API de Supabase (los secretos se devuelven como hash), así que no se ha podido verificar por API.
-- **Pago real con la versión nueva:** el checkout ahora exige NIF y crea el cliente con `tax_id_data`; hace falta una compra de prueba más (30,25 €) con la versión desplegada, y reembolso/cancelación.
+- **Pago real con la versión nueva:** el checkout exige NIF y crea el cliente con `tax_id_data`; hace falta una compra de prueba más (30,25 €) con la versión desplegada, y reembolso/cancelación. La tarjeta la tiene que introducir el propietario.
 - **SMTP:** no hay SMTP propio; la recuperación de contraseña usa el correo por defecto de Supabase. Configurar un proveedor y probar el enlace a `/nueva-clave`.
-- **Copias:** `pitr_enabled=false` y la lista de backups está vacía. Activar PITR/copias y probar una restauración.
+- **Copias:** el proyecto está en **Free**, sin backups ni PITR. Para cobrar a clientes hay que pasar a Pro (coste recurrente) o cambiar la promesa de copias; después, probar una restauración.
+- **Stripe · teléfono:** el panel ofrece verificar el teléfono por SMS; no bloquea la cuenta, pero conviene completarlo.
+- **`www`:** el token de Cloudflare disponible no lista la zona; el redirect `www → apex` queda pendiente en el panel.
+- **Locales existentes:** Barbería Pablo y Barbería Centro siguen `al_dia` con `proximo_pago` nulo; JULY NAILS está suspendido. No se han tocado. Decidir si son demos o si deben entrar en la escalera de cobro.
+- **Pedidos:** los 3 pedidos existentes están cerrados (2 cancelados, 1 enviado); no hay pedidos abiertos.
+- **P2-03/P2-11/P3-10/P3-12:** alertas externas, captcha, bundle y verificación de correo siguen pendientes.
 - **`www`:** el token de Cloudflare disponible no lista la zona; el redirect `www → apex` queda pendiente en el panel.
 - **Locales existentes:** Barbería Pablo y Barbería Centro siguen `al_dia` con `proximo_pago` nulo; JULY NAILS está suspendido. No se han tocado. Decidir si son demos o si deben entrar en la escalera de cobro.
 - **Pedidos:** los 3 pedidos existentes están cerrados (2 cancelados, 1 enviado); no hay pedidos abiertos.

@@ -1,6 +1,6 @@
 # JULEX · Activación de las correcciones de la auditoría
 
-> **Estado: aplicado en producción el 1 de diciembre de 2026 a las 16:35.** Migración 64/64, funciones desplegadas y web publicada. Esta guía queda para reinstalaciones, revisión y rollback. Lo que sigue pendiente de configuración está en la sección 10 del informe de auditoría.
+> **Estado: aplicado en producción el 1 de diciembre de 2026 a las 16:35.** Migración 64/64, funciones desplegadas, web publicada, datos fiscales del emisor en Stripe guardados y webhook con los 8 eventos verificado. Esta guía queda para reinstalaciones, revisión y rollback. Lo que sigue pendiente (compra de prueba, SMTP, plan Pro/copias, `www`) está en la sección 10 del informe de auditoría.
 
 **Fecha:** 1 de diciembre de 2026
 **Migración:** `supabase/migrations/0048_endurecer_produccion.sql`
