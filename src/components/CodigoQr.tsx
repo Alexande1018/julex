@@ -16,10 +16,14 @@ import { Btn, Eyebrow, toast } from './ui';
 export function CodigoQr({
   url,
   subtitulo,
+  titulo = 'QR de reservas',
+  pie = 'Pedir cita',
   nombreFichero = 'julex-reservas',
 }: {
   url: string;
   subtitulo?: string;
+  titulo?: string;
+  pie?: string;
   nombreFichero?: string;
 }) {
   const caja = useRef<HTMLDivElement>(null);
@@ -45,7 +49,7 @@ export function CodigoQr({
 
   return (
     <div className="rounded-[4px] border border-line bg-paper px-4 py-3.5">
-      <Eyebrow>QR de reservas</Eyebrow>
+      <Eyebrow>{titulo}</Eyebrow>
       <p className="mt-1 text-[11.5px] leading-relaxed text-muted">
         {subtitulo ??
           'Uno solo para toda la barbería: quien lo escanee abre la reserva de este local. No lleva datos de ningún cliente.'}
@@ -60,7 +64,7 @@ export function CodigoQr({
             {url.replace(/^https?:\/\//, '')}
           </p>
           <p className="mt-1 text-center text-[9.5px] font-bold uppercase tracking-[0.16em] text-ink">
-            Pedir cita
+            {pie}
           </p>
         </div>
 

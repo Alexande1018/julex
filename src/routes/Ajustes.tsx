@@ -986,6 +986,23 @@ export default function Ajustes() {
 
       <Rule className="my-6" />
 
+      {/* ESCAPARATE */}
+      <section>
+        <div className="flex items-baseline justify-between gap-3">
+          <Eyebrow>Mi Escaparate</Eyebrow>
+          <Pill tono="neutral">5 €/mes + IVA</Pill>
+        </div>
+        <p className="mt-1.5 text-[12px] leading-relaxed text-ink-soft">
+          Una página web propia, con tus servicios, tus trabajos y tu agenda. Incluye recomendaciones
+          discretas entre comercios cercanos. Se añade a tu suscripción; no es otra cuenta.
+        </p>
+        <Link to="/barbero/escaparate" className={cn(btnClases('outline', 'sm'), 'mt-2.5 inline-flex')}>
+          Configurar Mi Escaparate
+        </Link>
+      </section>
+
+      <Rule className="my-6" />
+
       {/* CUMPLIMIENTO */}
       <section>
         <Eyebrow>Cumplimiento</Eyebrow>

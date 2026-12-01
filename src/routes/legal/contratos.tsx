@@ -69,6 +69,32 @@ export function Condiciones() {
         </p>
       </Seccion>
 
+      <Seccion titulo="Escaparate (complemento opcional)">
+        <p>
+          Escaparate es un complemento opcional de 5 €/mes + IVA que se suma a la misma
+          suscripción. Incluye una página pública del establecimiento y una red de recomendaciones
+          discretas entre comercios cercanos. No tiene comisiones por reserva, publicidad por clic ni
+          cargos aparte.
+        </p>
+        <p>
+          El negocio decide si publica su escaparate y si muestra recomendaciones de otros comercios.
+          La competencia directa queda excluida por defecto; puede permitirla expresamente y bloquear
+          establecimientos concretos. La red se basa en la ubicación del local y su categoría, nunca en
+          datos personales de los clientes.
+        </p>
+        <p>
+          Si el complemento se da de baja o deja de pagarse, la página deja de publicarse y el
+          establecimiento deja de aparecer en recomendaciones, pero se conserva su configuración para
+          una reactivación. Los llaveros, citas, fichas y demás funciones de la suscripción principal
+          siguen funcionando con normalidad.
+        </p>
+        <p>
+          El negocio responde de la veracidad de los datos, precios, promociones y fotografías que
+          publique, y declara tener derecho a usarlas. JULEX puede retirar contenido ilícito o que
+          vulnere derechos de terceros.
+        </p>
+      </Seccion>
+
       <Seccion titulo="Duración, renovación y baja">
         <p>
           El contrato dura mientras el servicio esté activo y se renueva cada 30 días. No hay

@@ -1723,12 +1723,214 @@ async function main() {
     ).rows[0].h;
     if (!Array.isArray(horas) || horas.length === 0) continue;
     const r = await db.query(
-      `select crear_cita($1, $2, ($3::timestamp at time zone 'Europe/Madrid'), 'manual', '', null) as id`,
-      [clienteId, servicioManual, `${f}T${horas[0]}:00`],
+      `select crear_cita($1, $2, ($3::timestamp at time zone 'Europe/Madrid'), 'manual', '', null, $4) as id`,
+      [clienteId, servicioManual, `${f}T${horas[0]}:00`, dueno],
     );
     citaManual = r.rows[0].id;
   }
   ok(!!citaManual, 'crear_cita() crea una cita manual con validación');
+  const barberoCita = citaManual
+    ? (await db.query(`select barbero_id from citas where id = $1`, [citaManual])).rows[0].barbero_id
+    : null;
+  ok(barberoCita === dueno, 'La cita manual guarda el profesional elegido');
+
+  /* ---------- Escaparate ---------- */
+
+  const escaparateInicial = (
+    await db.query(`select count(*)::int as n from escaparates where barberia_id = $1`, [barberiaId])
+  ).rows[0].n;
+  ok(escaparateInicial === 1, 'Cada local nace con su configuración de escaparate');
+
+  await db.query(`select set_config('test.uid', '', false)`);
+  await db.query(
+    `update barberias set estado_cobro = 'al_dia', escaparate_activo = true where id = $1`,
+    [barberiaId],
+  );
+  await db.query(`select set_config('test.uid', $1, false)`, [dueno]);
+  await db.query(
+    `update escaparates
+        set publicado = true,
+            descripcion = 'Cortes clásicos y arreglo de barba en el centro.',
+            lat = 38.3450, lng = -0.4810, radio_metros = 1000,
+            categorias_permitidas = '{}', permitir_competencia = false,
+            mostrar_publicidad = true
+      where barberia_id = $1`,
+    [barberiaId],
+  );
+
+  await db.query(
+    `insert into escaparate_promos (barberia_id, titulo, texto, desde, hasta, activo)
+     values ($1, 'Promo de prueba', 'Corte + barba esta semana', current_date, current_date + 7, true),
+            ($1, 'Caducada', 'No debe salir', current_date - 10, current_date - 1, true)`,
+    [barberiaId],
+  );
+  await db.query(
+    `insert into escaparate_fotos (barberia_id, url, titulo, descripcion, servicio_id, barbero_id, precio, orden)
+     values ($1, '/img/trabajo.jpg', 'Corte degradado', 'Un trabajo real', $2, $3, 25, 0)`,
+    [barberiaId, servicioManual, dueno],
+  );
+
+  const escaparatePub = (
+    await db.query(`select escaparate_publico('barberia-paco') as e`)
+  ).rows[0].e;
+  ok(escaparatePub?.id === barberiaId, 'El escaparate público devuelve el local publicado');
+  ok(Array.isArray(escaparatePub?.servicios) && escaparatePub.servicios.length > 0, 'El escaparate incluye los servicios');
+  ok(Array.isArray(escaparatePub?.profesionales) && escaparatePub.profesionales.length > 0, 'El escaparate incluye el equipo');
+  ok(escaparatePub?.fotos?.length === 1 && escaparatePub.fotos[0].servicio === 'Corte', 'La galería enlaza el servicio');
+  ok(escaparatePub?.promos?.length === 1 && escaparatePub.promos[0].titulo === 'Promo de prueba', 'Solo salen las promociones vigentes');
+
+  await db.query(`update escaparates set publicado = false where barberia_id = $1`, [barberiaId]);
+  const oculto = (await db.query(`select escaparate_publico('barberia-paco') as e`)).rows[0].e;
+  ok(oculto === null, 'Sin publicar, el escaparate no existe para el público');
+  await db.query(`update escaparates set publicado = true where barberia_id = $1`, [barberiaId]);
+
+  await db.query(`select set_config('test.uid', '', false)`);
+  await db.query(`update barberias set escaparate_activo = false where id = $1`, [barberiaId]);
+  await db.query(`select set_config('test.uid', $1, false)`, [dueno]);
+  const sinComplemento = (await db.query(`select escaparate_publico('barberia-paco') as e`)).rows[0].e;
+  ok(sinComplemento === null, 'Sin el complemento pagado, el escaparate no se publica');
+  await db.query(`select set_config('test.uid', '', false)`);
+  await db.query(`update barberias set escaparate_activo = true where id = $1`, [barberiaId]);
+  await db.query(`select set_config('test.uid', $1, false)`, [dueno]);
+
+  /* Anunciante de otra categoría, a unos 350 m */
+  const duenoTattoo = '55555555-5555-5555-5555-555555555555';
+  await db.query(`insert into auth.users (id) values ($1)`, [duenoTattoo]);
+  await db.query(`select set_config('test.uid', $1, false)`, [duenoTattoo]);
+  const tattooId = (
+    await db.query(`select crear_local('Tinta', 'tinta-local', null, 'tatuaje') as id`)
+  ).rows[0].id;
+  await db.query(`select set_config('test.uid', '', false)`);
+  await db.query(
+    `update barberias set estado_cobro = 'al_dia', escaparate_activo = true where id = $1`,
+    [tattooId],
+  );
+  await db.query(`select set_config('test.uid', $1, false)`, [duenoTattoo]);
+  await db.query(
+    `update escaparates
+        set publicado = true, descripcion = 'Tatuaje fino y realismo.',
+            lat = 38.3480, lng = -0.4810
+      where barberia_id = $1`,
+    [tattooId],
+  );
+  await db.query(
+    `insert into escaparate_promos (barberia_id, titulo, texto, desde, hasta, activo)
+     values ($1, 'Primera sesión', 'Diseño pequeño desde 60 €', current_date, current_date + 10, true)`,
+    [tattooId],
+  );
+
+  const tokenEsc = (
+    await db.query(
+      `insert into clientes (barberia_id, codigo, nombre, telefono)
+       values ($1, 'P-9002', 'Cliente Escaparate', '600777666') returning token_publico`,
+      [barberiaId],
+    )
+  ).rows[0].token_publico;
+  await db.query(`select set_config('test.uid', $1, false)`, [dueno]);
+  const anuncio = (await db.query(`select escaparate_anuncio($1) as a`, [tokenEsc])).rows[0].a;
+  ok(anuncio?.slug === 'tinta-local', 'El anuncio elige un comercio cercano compatible');
+  ok(
+    anuncio?.distancia_metros >= 300 && anuncio.distancia_metros <= 400,
+    'La distancia se calcula desde el local, sin pedir ubicación al cliente',
+    String(anuncio?.distancia_metros),
+  );
+
+  await db.query(`update barberias set tipo = 'barberia' where id = $1`, [tattooId]);
+  const competencia = (await db.query(`select escaparate_anuncio($1) as a`, [tokenEsc])).rows[0].a;
+  ok(competencia === null, 'La competencia directa queda excluida por defecto');
+  await db.query(`update barberias set tipo = 'tatuaje' where id = $1`, [tattooId]);
+
+  await db.query(
+    `update escaparates set categorias_permitidas = '{unas}' where barberia_id = $1`,
+    [barberiaId],
+  );
+  const categoria = (await db.query(`select escaparate_anuncio($1) as a`, [tokenEsc])).rows[0].a;
+  ok(categoria === null, 'Solo se anuncian las categorías permitidas');
+  await db.query(
+    `update escaparates set categorias_permitidas = '{tatuaje}' where barberia_id = $1`,
+    [barberiaId],
+  );
+  ok(
+    (await db.query(`select escaparate_anuncio($1) as a`, [tokenEsc])).rows[0].a?.slug === 'tinta-local',
+    'La categoría permitida deja pasar al anunciante',
+  );
+  await db.query(`update escaparates set categorias_permitidas = '{}' where barberia_id = $1`, [barberiaId]);
+
+  await db.query(`update escaparates set radio_metros = 100 where barberia_id = $1`, [barberiaId]);
+  const lejos = (await db.query(`select escaparate_anuncio($1) as a`, [tokenEsc])).rows[0].a;
+  ok(lejos === null, 'Fuera del radio no se muestra publicidad');
+  await db.query(`update escaparates set radio_metros = 1000 where barberia_id = $1`, [barberiaId]);
+
+  await db.query(`select escaparate_bloquear('tinta-local', true)`);
+  ok(
+    (await db.query(`select escaparate_anuncio($1) as a`, [tokenEsc])).rows[0].a === null,
+    'Un establecimiento bloqueado no aparece',
+  );
+  await db.query(`select escaparate_bloquear('tinta-local', false)`);
+  ok(
+    (await db.query(`select escaparate_anuncio($1) as a`, [tokenEsc])).rows[0].a?.slug === 'tinta-local',
+    'Al desbloquear vuelve a aparecer',
+  );
+
+  await db.query(`update escaparates set permitir_competencia = true where barberia_id = $1`, [barberiaId]);
+  await db.query(`update barberias set tipo = 'barberia' where id = $1`, [tattooId]);
+  ok(
+    (await db.query(`select escaparate_anuncio($1) as a`, [tokenEsc])).rows[0].a?.slug === 'tinta-local',
+    'El dueño puede permitir competencia expresa',
+  );
+  await db.query(`update barberias set tipo = 'tatuaje' where id = $1`, [tattooId]);
+  await db.query(`update escaparates set permitir_competencia = false where barberia_id = $1`, [barberiaId]);
+
+  /* Eventos y resultados */
+  const clienteTattoo = (
+    await db.query(
+      `insert into clientes (barberia_id, codigo, nombre, telefono, cons_datos, privacidad)
+       values ($1, 'T-0001', 'Cliente Tinta', '600999888', true, 'activo') returning id`,
+      [tattooId],
+    )
+  ).rows[0].id;
+  const servicioTattoo = (
+    await db.query(`select id from servicios where barberia_id = $1 limit 1`, [tattooId])
+  ).rows[0].id;
+  const citaTattoo = (
+    await db.query(
+      `insert into citas (barberia_id, cliente_id, servicio_id, inicio, estado, origen)
+       values ($1, $2, $3, now() + interval '1 day', 'atendida', 'web') returning id`,
+      [tattooId, clienteTattoo, servicioTattoo],
+    )
+  ).rows[0].id;
+
+  await db.query(`select registrar_evento_escaparate('visita', 'tinta-local', 'directo', null, null, 'v1')`);
+  await db.query(`select registrar_evento_escaparate('impresion', 'tinta-local', 'publicidad', 'barberia-paco', null, 's1')`);
+  await db.query(`select registrar_evento_escaparate('clic', 'tinta-local', 'publicidad', 'barberia-paco', null, 's1')`);
+  await db.query(
+    `select registrar_evento_escaparate('reserva', 'tinta-local', 'publicidad', 'barberia-paco', $1, 's2')`,
+    [citaTattoo],
+  );
+
+  await db.query(`select set_config('test.uid', $1, false)`, [duenoTattoo]);
+  const stats = (await db.query(`select escaparate_estadisticas($1) as e`, [tattooId])).rows[0].e;
+  ok(stats?.visitas >= 1 && stats?.impresiones >= 1 && stats?.clics >= 1, 'Las visitas, impresiones y clics se cuentan');
+  ok(stats?.reservas === 1 && stats?.reservas_atendidas === 1, 'Las reservas se atribuyen al escaparate');
+  ok(stats?.reservas_publicidad === 1 && stats?.clientes_nuevos === 1, 'Se distingue la publicidad y el cliente nuevo');
+  await db.query(`select set_config('test.uid', $1, false)`, [dueno]);
+
+  await db.exec(`set role anon`);
+  let anonNoLee = false;
+  try {
+    await db.query(`select count(*) from escaparates`);
+  } catch {
+    anonNoLee = true;
+  }
+  let anonPublico = null;
+  try {
+    anonPublico = (await db.query(`select escaparate_publico('barberia-paco') as e`)).rows[0].e;
+  } catch {
+    anonPublico = null;
+  }
+  await db.exec(`reset role`);
+  ok(anonNoLee, 'La tabla de configuración no se expone a un anónimo');
+  ok(anonPublico !== null, 'El escaparate público sí se puede leer sin cuenta');
 
   await db.close();
 }

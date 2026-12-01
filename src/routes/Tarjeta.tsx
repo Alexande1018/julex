@@ -26,6 +26,7 @@ import {
 import { Sellos } from '../components/Timer';
 import { Foto } from '../components/Foto';
 import { Logotipo } from '../components/Logotipo';
+import { AnuncioProximidad } from '../components/AnuncioProximidad';
 import { Salir } from '../components/Salir';
 import {
   Btn,
@@ -491,6 +492,8 @@ export default function Tarjeta() {
             </a>
           </div>
         </section>
+
+        {token && <AnuncioProximidad token={token} localSlug={barberia.slug} />}
 
         <Rule className="my-7" />
 

@@ -612,6 +612,7 @@ export async function pedirCita(input: {
   token?: string | null;
   origen: 'qr' | 'llavero' | 'manual' | 'web' | 'asistente';
   pin?: string | null;
+  barberoId?: string | null;
 }): Promise<string> {
   if (haySupabase) {
     const { data, error } = await supabase!.rpc('solicitar_cita', {
@@ -623,6 +624,7 @@ export async function pedirCita(input: {
       p_token: input.token ?? null,
       p_origen: input.origen,
       p_pin: input.pin ?? null,
+      p_barbero: input.barberoId ?? null,
     });
     if (error) {
       if (error.message.includes('horario_ocupado')) {

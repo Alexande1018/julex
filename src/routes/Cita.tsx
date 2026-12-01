@@ -21,6 +21,7 @@ import {
 } from '../lib/format';
 import { haySupabase } from '../lib/supabase';
 import { instanteEnZona } from '../lib/zona';
+import { registrarEvento } from '../lib/escaparate';
 import { Btn, Check as CheckBox, Eyebrow, Pill, Rule, cn, inputClases, toast } from '../components/ui';
 import { Logotipo } from '../components/Logotipo';
 import { Salir } from '../components/Salir';
@@ -37,6 +38,18 @@ export default function Cita() {
   const { token, slug } = useParams();
   const [params] = useSearchParams();
   const desdeLlavero = params.get('desde');
+  const servicioPedido = params.get('servicio');
+  const barberoPedido = params.get('barbero');
+  const esEscaparate = params.get('escaparate') === '1';
+  const refEscaparate = params.get('ref');
+  const origenEscaparate = (params.get('origen') ?? 'directo') as
+    | 'directo'
+    | 'publicidad'
+    | 'galeria'
+    | 'qr'
+    | 'compartido';
+  const volverToken =
+    desdeLlavero && /^[a-f0-9]{32}$/.test(desdeLlavero) ? desdeLlavero : null;
   const navegar = useNavigate();
 
   const [destino, setDestino] = useState<Destino | null>(null);
@@ -44,6 +57,7 @@ export default function Cita() {
   const [pin, setPin] = useState<string | null>(() => (token ? pinDeSesion(token) : null));
   const [cargando, setCargando] = useState(true);
   const [servicioId, setServicioId] = useState('');
+  const [barberoId, setBarberoId] = useState<string | null>(barberoPedido);
   const [dia, setDia] = useState<Date>(startOfDay(new Date()));
   const [hora, setHora] = useState('');
   const [nombre, setNombre] = useState('');
@@ -69,7 +83,10 @@ export default function Cita() {
         const ok = d && d.tipo === 'ok' ? d : null;
         setDestino(ok);
         if (ok) {
-          setServicioId(ok.local.servicios[0]?.id ?? '');
+          const pedido = servicioPedido
+            ? ok.local.servicios.find((s) => s.id === servicioPedido)
+            : null;
+          setServicioId(pedido?.id ?? ok.local.servicios[0]?.id ?? '');
           setNombre(ok.cliente ?? '');
           setAcepta(!!ok.cliente);
         }
@@ -81,7 +98,7 @@ export default function Cita() {
     return () => {
       vivo = false;
     };
-  }, [token, slug, pin]);
+  }, [token, slug, pin, servicioPedido]);
 
   const local = destino?.local ?? null;
   const servicios = local?.servicios ?? [];
@@ -181,7 +198,7 @@ export default function Cita() {
     const inicio = instanteEnZona(dia, hora, local.zona);
 
     try {
-      await pedirCita({
+      const citaId = await pedirCita({
         slug: local.slug,
         servicioId: servicio.id,
         inicio,
@@ -190,7 +207,17 @@ export default function Cita() {
         token: destino?.token,
         origen: destino?.token ? (desdeLlavero ? 'llavero' : 'qr') : 'web',
         pin,
+        barberoId,
       });
+      if (esEscaparate) {
+        void registrarEvento({
+          tipo: 'reserva',
+          slug: local.slug,
+          origen: origenEscaparate,
+          anunciante: refEscaparate,
+          cita: citaId,
+        });
+      }
       setHecho({ dia, hora });
     } catch (e) {
       toast(e instanceof Error ? e.message : 'No se pudo pedir la cita', 'aviso');
@@ -261,9 +288,19 @@ export default function Cita() {
               Volver a mi tarjeta
             </Link>
           ) : (
-            <p className="mt-5 text-[11.5px] leading-relaxed text-faint">
-              Guarda este enlace para futuras citas: {barberia.slug}.
-            </p>
+            <div className="mt-5 space-y-2">
+              <p className="text-[11.5px] leading-relaxed text-faint">
+                Guarda este enlace para futuras citas: {barberia.slug}.
+              </p>
+              {volverToken && (
+                <Link
+                  to={`/c/${volverToken}`}
+                  className="inline-flex text-[12px] font-semibold text-ink underline underline-offset-4"
+                >
+                  Volver a mi tarjeta
+                </Link>
+              )}
+            </div>
           )}
 
           <p className="mt-6 text-[10.5px] leading-relaxed text-faint">

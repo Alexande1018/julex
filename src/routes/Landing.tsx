@@ -182,6 +182,64 @@ export default function Landing() {
           </div>
         </section>
 
+        {/* ESCAPARATE */}
+        <section className="mt-14 border-y border-line py-10 lg:mt-16 lg:py-12">
+          <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted">
+                Nuevo · Escaparate
+              </p>
+              <h2 className="display mt-2 max-w-[18ch] text-[30px] leading-[1.05] text-ink sm:text-[36px]">
+                Tu negocio merece algo más que estar en redes sociales.
+              </h2>
+              <p className="mt-4 max-w-[42ch] text-[13px] leading-relaxed text-ink-soft">
+                Por 5 € más al mes, tienes tu propia página web profesional, donde puedes mostrar tus
+                trabajos, recibir reservas y conseguir nuevos clientes gracias a otros comercios
+                cercanos.
+              </p>
+            </div>
+            <div className="border-t border-line pt-4 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+              <ul className="space-y-3 text-[12.5px] leading-relaxed text-ink-soft">
+                <li className="flex gap-2">
+                  <span className="mt-[7px] size-1 shrink-0 rounded-full bg-olive" />
+                  Una página con tu logo, tus servicios, tus precios y tus trabajos. Se actualiza sola
+                  con lo que ya tienes en JULEX.
+                </li>
+                <li className="flex gap-2">
+                  <span className="mt-[7px] size-1 shrink-0 rounded-full bg-olive" />
+                  Disponibilidad real y reserva para quien llega desde Instagram, Google o una
+                  tarjeta, sin cuenta y sin llavero.
+                </li>
+                <li className="flex gap-2">
+                  <span className="mt-[7px] size-1 shrink-0 rounded-full bg-olive" />
+                  Una recomendación discreta entre comercios cercanos, solo si tú decides mostrarla.
+                  Sin competencia directa y sin interrumpir.
+                </li>
+                <li className="flex gap-2">
+                  <span className="mt-[7px] size-1 shrink-0 rounded-full bg-olive" />
+                  Tu QR y tu enlace para compartir donde quieras. Al final, una referencia pequeña a
+                  JULEX.
+                </li>
+              </ul>
+              <div className="mt-5 flex flex-wrap items-center gap-4">
+                <span className="font-serif text-[24px] leading-none text-ink">
+                  5 € <span className="text-[13px] font-sans text-muted">/mes + IVA</span>
+                </span>
+                <Link
+                  to="/barbero/login?next=%2Fbarbero%2Fescaparate"
+                  className="inline-flex h-10 items-center gap-1.5 bg-ink px-4 text-[11px] font-bold uppercase tracking-[0.12em] text-ivory"
+                >
+                  Configurar mi escaparate <ArrowRight size={13} />
+                </Link>
+              </div>
+              <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
+                Se suma a tu suscripción. Si lo das de baja, dejas de publicar y conservas la
+                configuración; los llaveros y las citas siguen igual.
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* ENTRAR — un solo desplegable para las tres puertas */}
         <details className="group mt-10 border-t border-line">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 border-b border-line px-1 py-5 [&::-webkit-details-marker]:hidden">

@@ -162,8 +162,39 @@ export function Privacidad() {
               'Los que el local guarda en su cuenta (fichas, visitas, citas, llaveros)',
               'JULEX actúa como encargado del tratamiento; decide el local',
             ],
+            [
+              'Escaparate y publicidad de proximidad',
+              'Datos públicos del negocio que decide publicar (descripción, fotos, redes, dirección) y medición agregada de visitas, impresiones y clics con un identificador de sesión aleatorio',
+              'Ejecución del contrato e interés legítimo en medir el servicio, sin datos personales de los clientes',
+            ],
           ]}
         />
+      </Seccion>
+
+      <Seccion titulo="Escaparate y publicidad de proximidad">
+        <p>
+          Si el negocio contrata Escaparate, publicamos únicamente los datos del establecimiento que
+          decide mostrar: nombre, logo, portada, descripción, servicios, precios, equipo, horarios,
+          trabajos, promociones, dirección y redes. Es el negocio quien decide publicarlos y responde
+          de tener derecho a las fotografías.
+        </p>
+        <p>
+          La recomendación entre comercios cercanos usa la ubicación del <strong>local</strong>, no la
+          del cliente: no pedimos ni usamos la ubicación del visitante. Tampoco usamos fichas,
+          historiales ni datos personales de clientes para segmentar publicidad. La selección se basa
+          en categoría, servicios y distancia entre establecimientos.
+        </p>
+        <p>
+          Para saber si el escaparate sirve medimos visitas, impresiones, clics y reservas con un
+          identificador de sesión aleatorio que vive en <code>sessionStorage</code> y desaparece al
+          cerrar la pestaña. No guardamos la IP en esas métricas y las conservamos como máximo 180
+          días. Los resultados que ve el negocio son agregados; no incluyen datos personales.
+        </p>
+        <p>
+          El escaparate solo se muestra si el complemento está pagado y el negocio lo ha publicado.
+          Si se da de baja, deja de publicarse y de aparecer en recomendaciones, y la configuración se
+          conserva para una posible reactivación.
+        </p>
       </Seccion>
 
       <Seccion titulo="Datos de los clientes de cada local">
@@ -290,6 +321,12 @@ export function Cookies() {
               'julex.pin.<token>',
               'sessionStorage',
               'Recordar el PIN mientras dura la pestaña',
+              'Hasta cerrar la pestaña',
+            ],
+            [
+              'julex.escaparate.sesion',
+              'sessionStorage',
+              'No contar dos veces la misma visita al escaparate. Es un identificador aleatorio, no identifica a la persona',
               'Hasta cerrar la pestaña',
             ],
             [

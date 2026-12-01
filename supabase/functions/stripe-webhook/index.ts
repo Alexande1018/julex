@@ -73,6 +73,18 @@ async function precioRecepcion(): Promise<string> {
   return data?.valor ?? '';
 }
 
+/** El precio de Escaparate, igual que el de recepción. */
+async function precioEscaparate(): Promise<string> {
+  const delEntorno = Deno.env.get('STRIPE_PRICE_ESCAPARATE');
+  if (delEntorno) return delEntorno;
+  const { data } = await admin
+    .from('config_secreta')
+    .select('valor')
+    .eq('clave', 'stripe_price_escaparate')
+    .maybeSingle();
+  return data?.valor ?? '';
+}
+
 async function marcarPago(barberiaId: string, sesionId: string | null, estado: string) {
   await admin
     .from('suscripciones')
@@ -148,6 +160,16 @@ async function guardarSuscripcion(sus: any) {
   await admin.rpc('wa_recepcion_pagada', {
     p_barberia: barberiaId,
     p_activa: tieneRecepcion,
+  });
+
+  // Escaparate: un ítem de la misma suscripción. Si lo quitan, la columna
+  // se apaga; la configuración se conserva y la página deja de publicarse.
+  const precioEsc = await precioEscaparate();
+  const tieneEscaparate =
+    Boolean(precioEsc) && (sus.items?.data ?? []).some((i: any) => i.price?.id === precioEsc);
+  await admin.rpc('wa_escaparate_pagado', {
+    p_barberia: barberiaId,
+    p_activa: tieneEscaparate,
   });
 
   await estadoLocal(barberiaId, sus.status);

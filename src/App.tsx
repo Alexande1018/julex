@@ -21,6 +21,8 @@ const Agenda = lazy(() => import('./routes/Agenda'));
 const Panel = lazy(() => import('./routes/Panel'));
 const Recepcion = lazy(() => import('./routes/Recepcion'));
 const Ajustes = lazy(() => import('./routes/Ajustes'));
+const Escaparate = lazy(() => import('./routes/Escaparate'));
+const MiEscaparate = lazy(() => import('./routes/MiEscaparate'));
 const Admin = lazy(() => import('./routes/Admin'));
 const AdminLocal = lazy(() => import('./routes/AdminLocal'));
 const Legal = lazy(() => import('./routes/Legal'));
@@ -114,6 +116,8 @@ export default function App() {
         <Routes>
         <Route path="/" element={<Landing />} />
 
+        <Route path="/local/:slug" element={<Escaparate />} />
+
         <Route path="/barbero/login" element={<BarberoLogin />} />
         <Route path="/recuperar" element={<Recuperar />} />
         <Route path="/nueva-clave" element={<NuevaClave />} />
@@ -163,6 +167,14 @@ export default function App() {
           element={
             <Requiere>
               <Ajustes />
+            </Requiere>
+          }
+        />
+        <Route
+          path="/barbero/escaparate"
+          element={
+            <Requiere>
+              <MiEscaparate />
             </Requiere>
           }
         />
