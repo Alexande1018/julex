@@ -197,6 +197,11 @@ Deno.serve(async (req) => {
       extras = Math.max(0, (count ?? 0) - LLAVEROS_INCLUIDOS);
     }
 
+    // Sin NIF no se emite una factura válida: no se cobra.
+    if (!nifDe(local ?? {})) {
+      return json({ error: 'nif_requerido' }, 400);
+    }
+
     const cliente = await clienteFiscal(
       sus?.stripe_customer_id as string | undefined,
       local ?? {},

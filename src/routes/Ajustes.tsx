@@ -178,7 +178,25 @@ export default function Ajustes() {
       }
     } catch (e) {
       await cargarSuscripcion();
-      toast(e instanceof Error ? e.message : 'No se pudo abrir el pago', 'aviso');
+      let mensaje = e instanceof Error ? e.message : 'No se pudo abrir el pago';
+      const contexto = (e as { context?: Response })?.context;
+      if (contexto) {
+        try {
+          const cuerpo = await contexto.clone().json();
+          if (cuerpo?.error === 'nif_requerido') {
+            mensaje = 'Añade tu NIF/CIF y dirección fiscal en Cumplimiento antes de pagar.';
+          } else if (cuerpo?.error === 'suscripcion_activa') {
+            mensaje = 'Tu suscripción ya está activa.';
+          } else if (cuerpo?.error === 'solo_dueno') {
+            mensaje = 'Solo el dueño del negocio puede gestionar el pago.';
+          } else if (cuerpo?.error) {
+            mensaje = String(cuerpo.error);
+          }
+        } catch {
+          /* el cuerpo no era JSON */
+        }
+      }
+      toast(mensaje, 'aviso');
     } finally {
       setCobrando(false);
     }
