@@ -242,7 +242,7 @@ const PREGUNTAS = [
   },
   {
     q: '¿Sirve para mi oficio?',
-    a: 'Está pensado para once oficios: barbería, peluquería, salón de uñas, estudio de tatuaje, centro de estética, centro de depilación, peluquería canina, spa, lavado y estética del automóvil, taller mecánico y otros servicios. Al crear el local eliges el oficio y cambian las palabras y los servicios de partida.',
+    a: 'JULEX está pensado para casi cualquier negocio que se maneje por medio de citas. Al crear el local eliges el oficio —hay once de fábrica, de barbería a taller— y cambian las palabras y los servicios de partida, no el funcionamiento.',
   },
   {
     q: '¿Qué cuesta?',
