@@ -274,7 +274,7 @@ export default function Alta() {
             )}
           </Field>
 
-          <Field label="Preferencias" hint="opcional">
+          <Field label="Cómo prefiere reservar" hint="opcional">
             <input
               value={preferencias}
               onChange={(e) => setPreferencias(e.target.value)}
@@ -326,8 +326,8 @@ export default function Alta() {
         </div>
 
         <p className="mt-3 text-[10.5px] leading-relaxed text-faint">
-          Solo se marcan los permisos que el cliente acepte delante de ti. No se envían SMS ni
-          mensajes todavía: los permisos quedan guardados para cuando el envío exista.
+          Solo se marcan los permisos que el cliente acepte delante de ti. No se envían mensajes
+          automáticos: los permisos quedan guardados para cuando el envío exista.
         </p>
       </div>
 

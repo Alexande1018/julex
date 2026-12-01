@@ -45,6 +45,7 @@ export default function Tarjeta() {
   const [params] = useSearchParams();
   /** Si se llegó tocando un llavero, aquí viaja su token (para volver al entrar). */
   const desdeLlavero = params.get('desde');
+  const enlaceCita = `/c/${token}/cita${desdeLlavero ? `?desde=${desdeLlavero}` : ''}`;
   const [pin, setPin] = useState<string | null>(() => (token ? pinDeSesion(token) : null));
   const [ficha, setFicha] = useState<ResultadoFicha | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -392,7 +393,7 @@ export default function Tarjeta() {
             <div className="mt-2 rounded-[4px] border border-dashed border-line px-4 py-4">
               <p className="text-[12.5px] text-ink-soft">No tienes ninguna cita próxima.</p>
               <Link
-                to={`/c/${token}/cita`}
+                to={enlaceCita}
                 className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-ink underline underline-offset-4"
               >
                 Pedir cita <ArrowRight size={12} />
@@ -470,7 +471,7 @@ export default function Tarjeta() {
         {/* ACCIONES */}
         <section className="mt-7 space-y-2">
           <Link
-            to={`/c/${token}/cita`}
+            to={enlaceCita}
             className="flex h-[50px] w-full items-center justify-center gap-2 rounded-[3px] bg-[var(--brand)] text-[11.5px] font-bold uppercase tracking-[0.14em] text-ivory"
           >
             <CalendarPlus size={15} /> Pedir cita

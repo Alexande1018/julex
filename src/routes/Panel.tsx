@@ -52,6 +52,7 @@ export default function Panel() {
   const ahora = new Date();
   const citasMes = db.citas.filter((c) => {
     if (c.barberiaId !== barberia.id) return false;
+    if (c.estado === 'cancelada') return false;
     const d = new Date(c.inicio);
     return d.getMonth() === ahora.getMonth() && d.getFullYear() === ahora.getFullYear();
   });
@@ -171,7 +172,7 @@ export default function Panel() {
       <div className="pt-5">
         <Eyebrow>Panel</Eyebrow>
         <h1 className="mt-1.5 font-serif text-[27px] leading-none tracking-tight text-ink">
-          Tu barbería en números
+          Tu negocio en números
         </h1>
         <p className="mt-2 text-[12px] leading-relaxed text-muted">
           Todo sale de las visitas y citas registradas en JULEX. Nada estimado a ojo.

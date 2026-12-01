@@ -415,7 +415,7 @@ export default function Admin() {
                   <input
                     value={form.password}
                     onChange={(e) => setForm({ ...form, password: e.target.value })}
-                    placeholder="mínimo 6 caracteres"
+                    placeholder="mínimo 8 caracteres"
                     className={inputClases}
                   />
                 </Field>

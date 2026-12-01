@@ -69,9 +69,9 @@ export const VOCABULARIO: Record<TipoNegocio, Vocabulario> = {
   peluqueria: {
     tipo: 'peluqueria',
     etiqueta: 'Peluquería',
-    cola: 'La agenda',
-    navCola: 'Agenda',
-    colaMin: 'agenda',
+    cola: 'Los turnos',
+    navCola: 'Turnos',
+    colaMin: 'turnos',
     puesto: 'Puesto',
     puestoMin: 'puesto',
     puestos: 'Puestos',

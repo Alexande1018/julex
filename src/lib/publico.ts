@@ -599,7 +599,7 @@ export async function pedirCita(input: {
   nombre: string;
   telefono: string;
   token?: string | null;
-  origen: 'qr' | 'web';
+  origen: 'qr' | 'llavero' | 'manual' | 'web' | 'asistente';
   pin?: string | null;
 }): Promise<string> {
   if (haySupabase) {

@@ -140,7 +140,7 @@ function AccesoReal({ next, admin = false }: { next: string; admin?: boolean }) 
           />
         </Field>
 
-        <Field label="Contraseña" requerido hint="mínimo 6 caracteres">
+        <Field label="Contraseña" requerido hint="mínimo 8 caracteres">
           <input
             type="password"
             value={password}
@@ -170,9 +170,20 @@ function AccesoReal({ next, admin = false }: { next: string; admin?: boolean }) 
       </form>
 
       <p className="mt-5 text-[10.5px] leading-relaxed text-faint">
-        {admin
-          ? 'Solo cuentas de la tabla de administradores. Un barbero que entre aquí acaba en su cola.'
-          : 'Cada negocio se crea desde el panel de administración de JULEX. Si no tienes acceso, pídelo al administrador.'}
+        {admin ? (
+          'Solo cuentas de la tabla de administradores. Un barbero que entre aquí acaba en su cola.'
+        ) : (
+          <>
+            ¿Todavía no tienes cuenta?{' '}
+            <Link
+              to="/alta"
+              className="font-semibold text-ink-soft underline decoration-line underline-offset-4 hover:text-ink"
+            >
+              Crea tu negocio
+            </Link>
+            .
+          </>
+        )}
       </p>
 
       <p className="mt-3 text-[10.5px] leading-relaxed text-faint">

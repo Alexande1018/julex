@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, Loader2, MapPin, Phone } from 'lucide-react';
 import {
   cargarDestinoReserva,
@@ -34,6 +34,8 @@ interface Destino {
 
 export default function Cita() {
   const { token, slug } = useParams();
+  const [params] = useSearchParams();
+  const desdeLlavero = params.get('desde');
   const navegar = useNavigate();
 
   const [destino, setDestino] = useState<Destino | null>(null);
@@ -159,9 +161,9 @@ export default function Cita() {
     return (
       <div className="grain flex min-h-dvh flex-col items-center justify-center bg-ivory px-6 text-center">
         <p className="eyebrow">JULEX</p>
-        <h1 className="mt-3 font-serif text-[24px] text-ink">Esta barbería no está disponible</h1>
+        <h1 className="mt-3 font-serif text-[24px] text-ink">Este negocio no está disponible</h1>
         <p className="mt-2 max-w-[36ch] text-[13px] leading-relaxed text-muted">
-          Revisa el enlace o pídele a tu barbería el enlace de reservas actualizado.
+          Revisa el enlace o pídele al negocio el enlace de reservas actualizado.
         </p>
         <Link to="/" className="mt-5 text-[12px] font-semibold text-ink underline underline-offset-4">
           Volver al inicio
@@ -186,7 +188,7 @@ export default function Cita() {
         nombre,
         telefono,
         token: destino?.token,
-        origen: destino?.token ? 'qr' : 'web',
+        origen: destino?.token ? (desdeLlavero ? 'llavero' : 'qr') : 'web',
         pin,
       });
       setHecho({ dia, hora });
@@ -260,12 +262,12 @@ export default function Cita() {
             </Link>
           ) : (
             <p className="mt-5 text-[11.5px] leading-relaxed text-faint">
-              Guarda este enlace de la barbería para futuras citas: {barberia.slug}.
+              Guarda este enlace para futuras citas: {barberia.slug}.
             </p>
           )}
 
           <p className="mt-6 text-[10.5px] leading-relaxed text-faint">
-            La cita queda guardada en la barbería.
+            La cita queda guardada en el negocio.
             {haySupabase
               ? ' No se envía ningún mensaje de confirmación.'
               : ' En la demo se guarda en este navegador.'}
@@ -446,7 +448,7 @@ export default function Cita() {
               autoComplete="tel"
             />
             <CheckBox checked={acepta} onChange={setAcepta}>
-              Acepto que la barbería guarde mis datos para gestionar esta cita.{' '}
+              Acepto que el negocio guarde mis datos para gestionar esta cita.{' '}
               <a href="/legal#datos" target="_blank" rel="noreferrer" className="underline underline-offset-2">
                 Leer
               </a>

@@ -94,6 +94,16 @@ async function guardarSuscripcion(sus: any) {
   });
 
   await estadoLocal(barberiaId, sus.status);
+
+  // La fecha de pago manda en el barrido diario: si la suscripción está
+  // viva, el local no puede volver a caer en solo lectura por un alta
+  // antigua. Se toma el fin del periodo que manda Stripe.
+  if ((sus.status === 'active' || sus.status === 'trialing') && fin) {
+    await admin
+      .from('barberias')
+      .update({ proximo_pago: new Date(fin * 1000).toISOString().slice(0, 10) })
+      .eq('id', barberiaId);
+  }
 }
 
 async function crearSuscripcionDeAlta(sesion: any) {

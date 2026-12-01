@@ -382,7 +382,7 @@ export default function Ajustes() {
             </div>
           </div>
 
-          <Field label="Meta de fidelización" hint={`${v.serviciosMin} por ${v.servicioMin} gratis`}>
+          <Field label="Meta de fidelización" hint={`${v.serviciosMin} para un premio gratis`}>
             <div className="flex items-center gap-2">
               <input
                 type="number"
@@ -600,7 +600,7 @@ export default function Ajustes() {
         <div className="flex items-end justify-between">
           <Eyebrow>{v.puestos}</Eyebrow>
           <span className="num text-[11px] text-faint">
-            {sillas.filter((x) => x.activa).length} activas
+            {sillas.filter((x) => x.activa).length} activos
           </span>
         </div>
         <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
@@ -654,7 +654,7 @@ export default function Ajustes() {
           <Plus size={13} /> Añadir {v.puestoMin}
         </Btn>
         <p className="mt-2 text-[10.5px] text-faint">
-          Desactivar una silla deja de ofrecer huecos en ella; su historial no se pierde.
+          Desactivar un puesto deja de ofrecer huecos en él; su historial no se pierde.
         </p>
       </section>
 

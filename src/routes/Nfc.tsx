@@ -133,7 +133,7 @@ export default function Nfc() {
     return (
       <Neutro
         titulo="Este llavero ya no está activo"
-        texto="Se retiró y no se puede volver a usar, ni siquiera con otro cliente. Tu historial en la barbería sigue intacto."
+        texto="Se retiró y no se puede volver a usar, ni siquiera con otro cliente. Tu historial en el negocio sigue intacto."
         pie={
           barberia && (
             <Link
@@ -159,13 +159,13 @@ export default function Nfc() {
     return (
       <Neutro
         titulo="Este llavero aún no tiene tarjeta"
-        texto="Puede estar en blanco, retirado o no ser de esta barbería. Si eres de la barbería, entra y vuelve a acercarlo para asignarlo."
+        texto="Puede estar en blanco, retirado o no ser de este negocio. Si eres del negocio, entra y vuelve a acercarlo para asignarlo."
         pie={
           <Link
             to={`/barbero/login?next=${encodeURIComponent(`/nfc/${token}`)}`}
             className={btnClases('primary', 'md', 'mt-5')}
           >
-            Entrar en la barbería
+            Entrar en el negocio
           </Link>
         }
         pie2={llavero ? `Llavero ${llavero.codigoCorto}` : undefined}
@@ -179,7 +179,7 @@ export default function Nfc() {
     return (
       <Neutro
         titulo="Llavero no reconocido"
-        texto="Este enlace no corresponde a ningún llavero de esta barbería. Si crees que es un error, revisa el inventario o pide uno nuevo."
+        texto="Este enlace no corresponde a ningún llavero de este negocio. Si crees que es un error, revisa el inventario o pide uno nuevo."
       />
     );
   }
@@ -263,7 +263,7 @@ export default function Nfc() {
           </Link>
 
           <p className="mt-4 text-[10.5px] leading-relaxed text-faint">
-            En la barbería basta con acercar el llavero al móvil: esta pantalla aparece sola. Elegir de
+            En el negocio basta con acercar el llavero al móvil: esta pantalla aparece sola. Elegir de
             la lista es el mismo acto, sin chip.
           </p>
         </div>
@@ -389,7 +389,7 @@ export default function Nfc() {
 
         <p className="mt-6 text-[10px] leading-relaxed text-faint">
           Lectura simulada por URL, igual que la haría el sistema operativo al detectar la etiqueta.
-          La ficha privada solo se muestra con la sesión de la barbería.
+          La ficha privada solo se muestra con la sesión del negocio.
         </p>
       </div>
     </div>

@@ -10,25 +10,6 @@ export interface DatosAcceso {
   password: string;
 }
 
-export async function crearCuentaLocal(datos: DatosAcceso & { local: string; slug: string }): Promise<void> {
-  const sb = exigirCliente();
-  const { data, error } = await sb.auth.signUp({
-    email: datos.email,
-    password: datos.password,
-  });
-  if (error) throw new Error(traducir(error.message));
-  if (!data.session) {
-    // El proyecto exige confirmar el correo: no hay sesión todavía.
-    throw new Error('Te hemos enviado un correo para confirmar la cuenta. Ábrelo y vuelve a entrar.');
-  }
-  const { error: errorLocal } = await sb.rpc('crear_local', {
-    p_nombre: datos.local,
-    p_slug: datos.slug,
-  });
-  if (errorLocal) throw new Error(traducir(errorLocal.message));
-  await recargar();
-}
-
 /**
  * Dentro del local, cuenta sin local, o administrador.
  *
@@ -51,14 +32,6 @@ export async function entrar(datos: DatosAcceso): Promise<'dentro' | 'sin_local'
   }
   store.hidratar(db);
   return 'dentro';
-}
-
-/** Cuenta que ya existe pero se quedó a medias en el alta del local. */
-export async function crearLocalEstandoDentro(datos: { local: string; slug: string }): Promise<void> {
-  const sb = exigirCliente();
-  const { error } = await sb.rpc('crear_local', { p_nombre: datos.local, p_slug: datos.slug });
-  if (error) throw new Error(traducir(error.message));
-  await recargar();
 }
 
 export async function salirRemoto(): Promise<void> {

@@ -538,7 +538,7 @@ export default function Ficha() {
 
         {!cliente.consentimientos.marketing && (
           <p className="mt-2 text-center text-[10.5px] text-faint">
-            Este cliente no dio consentimiento para recibir avisos.
+            Este cliente no aceptó recibir promociones.
           </p>
         )}
       </section>
