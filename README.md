@@ -523,6 +523,11 @@ adicionales van de **5 en 5 llaveros como mínimo**; el panel del administrador 
 10. Los tres números viven en `src/lib/precios.ts`, en la migración `0043_precios_25.sql` y en los
 precios de Stripe: se cambian juntos o no se cambian.
 
+**Suscripciones anteriores.** Las que nacieron con el precio viejo (1 € por llavero, 15-40 €/mes) no
+se cambian solas. `npm run migrar:suscripciones -- --precio price_…` enseña qué haría y
+`-- --aplicar` las deja en una unidad de 25 €/mes sin prorrateo, conservando el complemento de
+recepción. Necesita `STRIPE_SECRET_KEY` en el entorno.
+
 **Cobro.** Cada local tiene `proximo_pago` y un `estado_cobro` que avanza solo:
 `al_dia` → `pendiente` (venció hace menos de 8 días, todo sigue) → `lectura` (hasta 15 días: el local
 no puede escribir, sus clientes sí reservar y usar su tarjeta) → `suspendido` (no entra, páginas

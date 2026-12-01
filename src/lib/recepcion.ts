@@ -8,6 +8,7 @@
 import type { ConfigMetaWhatsApp } from './meta-whatsapp';
 import { toast } from '../components/ui';
 import { AVATARES } from './avatares';
+import { LLAVEROS_INCLUIDOS } from './precios';
 import { haySupabase, supabase } from './supabase';
 
 /* ------------------------------------------------------------------ */
@@ -432,8 +433,8 @@ export async function guardarConfig(
 export async function cargarRequisitos(barberiaId: string): Promise<RequisitosRecepcion> {
   if (!haySupabase || !supabase) {
     return {
-      llaverosActivos: 37,
-      minimo: 40,
+      llaverosActivos: LLAVEROS_INCLUIDOS - 3,
+      minimo: LLAVEROS_INCLUIDOS,
       faltan: 3,
       puede: false,
       pagada: false,
@@ -448,7 +449,7 @@ export async function cargarRequisitos(barberiaId: string): Promise<RequisitosRe
   const r = objeto(data);
   return {
     llaverosActivos: numero(r.llaveros_activos),
-    minimo: numero(r.minimo) || 40,
+    minimo: numero(r.minimo) || LLAVEROS_INCLUIDOS,
     faltan: numero(r.faltan),
     puede: r.puede === true,
     pagada: r.pagada === true,

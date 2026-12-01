@@ -1528,8 +1528,11 @@ async function main() {
   await db.query(`select wa_recepcion_pagada($1, true)`, [wa]);
   const reqPagado = (await db.query(`select recepcion_requisitos($1) as r`, [wa])).rows[0].r;
   ok(reqPagado.pagada === true, 'Al pagarlo, queda marcado');
-  ok(reqPagado.puede === false && reqPagado.faltan > 0,
-     'Pero sigue sin poder: le faltan llaveros', String(reqPagado.faltan));
+  ok(
+    reqPagado.minimo === 10 && reqPagado.puede === false && reqPagado.faltan > 0,
+    'Pero sigue sin poder: le faltan llaveros (mínimo 10)',
+    String(reqPagado.faltan),
+  );
   await db.query(`select wa_recepcion_pagada($1, false)`, [wa]);
 
   /* El cobro manda: suspendido no hay WhatsApp */

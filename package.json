@@ -16,6 +16,7 @@
     "preview:demo": "vite preview --outDir dist-demo --port 4173 --strictPort",
     "deploy:cf": "npm run build && npx wrangler pages deploy dist --project-name julex",
     "sql:generar": "node scripts/generar-sql.mjs",
+    "migrar:suscripciones": "node scripts/migrar-suscripciones.mjs",
     "test:whatsapp": "node tests/whatsapp.mjs",
     "test": "node tests/asistente.mjs && node tests/whatsapp.mjs && node tests/esquema.mjs"
   },
