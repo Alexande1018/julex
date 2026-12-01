@@ -199,6 +199,18 @@ export default function Ficha() {
               <span className="text-faint">
                 Cliente desde {fmtFechaCorta(cliente.creadoEn)}
               </span>
+              <label className="inline-flex items-center gap-1.5 text-faint">
+                Cumpleaños
+                <input
+                  type="date"
+                  value={cliente.cumple ?? ''}
+                  onChange={(e) =>
+                    void actualizarCliente(cliente.id, { cumple: e.target.value || null })
+                  }
+                  className="rounded-[2px] border border-line bg-paper px-1.5 py-0.5 text-[10.5px] text-ink-soft"
+                  aria-label="Cumpleaños del cliente"
+                />
+              </label>
             </div>
           </div>
         </div>

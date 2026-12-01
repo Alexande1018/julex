@@ -94,6 +94,8 @@ export interface Cliente {
   preferencias: string;
   consentimientos: Consentimientos;
   privacidad: PrivacidadCliente;
+  /** Cumpleaños (AAAA-MM-DD), opcional. */
+  cumple?: string | null;
   creadoEn: Iso;
   /**
    * Solo demo: PIN de la tarjeta guardado en el navegador. En modo real no
@@ -216,6 +218,10 @@ export interface Mensaje {
   estado: 'simulado';
   fecha: Iso;
   texto: string;
+  /** Qué lo motivó (recordatorio, hueco, reactivacion, resena, cumple). */
+  motivo?: string | null;
+  /** El hueco propuesto, si la sugerencia era un hueco. */
+  inicio?: string | null;
 }
 
 export interface Evento {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, MessageCircle, TrendingUp, UserMinus } from 'lucide-react';
+import { ArrowUpRight, MessageCircle, Sparkles, TrendingUp, UserMinus } from 'lucide-react';
 import { useDb } from '../lib/store';
 import { haySupabase, supabase } from '../lib/supabase';
 import type { Cliente } from '../lib/types';
@@ -15,6 +15,7 @@ import {
   resumenLlaveros,
 } from '../lib/derive';
 import { fmtEuros, primerNombre, telefonoBonito } from '../lib/format';
+import { enlaceWhatsapp, resumenCompanero, type Sugerencia } from '../lib/companero';
 import { Shell } from '../components/Shell';
 import {
   Btn,
@@ -28,6 +29,14 @@ import {
   toast,
 } from '../components/ui';
 
+const ETIQUETA_SUGERENCIA: Record<Sugerencia['tipo'], string> = {
+  recordatorio: 'Recordatorio',
+  hueco: 'Hueco libre',
+  reactivacion: 'Vuelve',
+  resena: 'Reseña',
+  cumple: 'Cumpleaños',
+};
+
 export default function Panel() {
   const db = useDb();
   const barberia = barberiaActiva(db);
@@ -40,6 +49,8 @@ export default function Panel() {
       clientes: { nombre: string; telefono: string | null } | null;
     }[]
   >([]);
+  const [resenasHist, setResenasHist] = useState<{ cliente_id: string; enviada_en: string | null }[]>([]);
+  const [sugerencia, setSugerencia] = useState<Sugerencia | null>(null);
 
   const clientes = db.clientes.filter((c) => c.barberiaId === barberia.id);
   const activos = clientesActivos(db, barberia.id, 30);
@@ -48,6 +59,7 @@ export default function Panel() {
   const semanas = actividadSemanal(db, barberia.id, 8);
   const inactivos = clientesInactivos(db, barberia.id, 60);
   const ingresos = ingresosDelMes(db, barberia.id);
+  const companero = resumenCompanero(db, barberia.id, db.mensajes, resenasHist);
 
   const ahora = new Date();
   const citasMes = db.citas.filter((c) => {
@@ -70,7 +82,16 @@ export default function Panel() {
       .lte('programada_para', new Date().toISOString())
       .order('programada_para')
       .then(({ data }) => setResenas((data ?? []) as unknown as typeof resenas));
-  }, []);
+
+    // Historial de reseñas para medir el resultado del compañero.
+    const desde = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+    void supabase
+      .from('resenas')
+      .select('cliente_id, enviada_en')
+      .eq('barberia_id', barberia.id)
+      .gte('creada_en', desde)
+      .then(({ data }) => setResenasHist((data ?? []) as { cliente_id: string; enviada_en: string | null }[]));
+  }, [barberia.id]);
 
   const textoResena = (nombre: string) =>
     `Hola ${nombre.split(' ')[0]}, gracias por tu visita a ${barberia.nombre}. Si te apetece, déjanos una reseña: ${barberia.googleResenaUrl}`;
@@ -178,6 +199,84 @@ export default function Panel() {
           Todo sale de las visitas y citas registradas en JULEX. Nada estimado a ojo.
         </p>
       </div>
+
+      <section className="mt-5 rounded-[4px] border border-line bg-paper px-4 py-[18px]">
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="max-w-[34ch] font-serif text-[22px] leading-[1.15] text-ink">
+            {companero.saludo}
+          </h2>
+          <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full border border-line text-[var(--brand)]">
+            <Sparkles size={13} strokeWidth={1.8} />
+          </span>
+        </div>
+        <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-soft">{companero.briefing}</p>
+
+        {companero.sugerencias.length > 0 && (
+          <div className="mt-3.5 space-y-2">
+            {companero.sugerencias.slice(0, 5).map((s) => (
+              <article key={s.id} className="rounded-[3px] border border-line bg-ivory px-3.5 py-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[12.5px] font-semibold leading-snug text-ink">{s.titulo}</p>
+                    <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted">{s.texto}</p>
+                  </div>
+                  <span className="shrink-0 rounded-[2px] border border-line bg-paper px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.08em] text-muted">
+                    {ETIQUETA_SUGERENCIA[s.tipo]}
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <Btn t="sm" v="outline" onClick={() => setSugerencia(s)}>
+                    <MessageCircle size={12} /> Preparar mensaje
+                  </Btn>
+                  <Link
+                    to={`/barbero/clientes/${s.cliente.id}`}
+                    className="text-[10.5px] font-semibold text-muted underline decoration-line underline-offset-4 hover:text-ink"
+                  >
+                    Ver ficha
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-4 border-t border-line-soft pt-3">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-faint">
+            Lo que ha hecho tu compañero este mes
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-5">
+            <div>
+              <p className="num font-serif text-[18px] leading-none text-ink">{companero.impacto.recordatorios}</p>
+              <p className="mt-1 text-[10px] leading-tight text-faint">recordatorios</p>
+            </div>
+            <div>
+              <p className="num font-serif text-[18px] leading-none text-ink">
+                {companero.impacto.huecosOcupados}
+                <span className="text-[11px] text-faint">/{companero.impacto.huecosOfrecidos}</span>
+              </p>
+              <p className="mt-1 text-[10px] leading-tight text-faint">huecos ocupados</p>
+            </div>
+            <div>
+              <p className="num font-serif text-[18px] leading-none text-ink">{companero.impacto.recuperados}</p>
+              <p className="mt-1 text-[10px] leading-tight text-faint">clientes que volvieron</p>
+            </div>
+            <div>
+              <p className="num font-serif text-[18px] leading-none text-ink">{companero.impacto.resenas}</p>
+              <p className="mt-1 text-[10px] leading-tight text-faint">reseñas conseguidas</p>
+            </div>
+            <div>
+              <p className="num font-serif text-[18px] leading-none text-ink">
+                {fmtEuros(companero.impacto.facturacion)}
+              </p>
+              <p className="mt-1 text-[10px] leading-tight text-faint">facturación atribuible</p>
+            </div>
+          </div>
+          <p className="mt-2 text-[10px] leading-relaxed text-faint">
+            Solo se cuenta lo comprobable: un mensaje cuenta como recuperación si ese cliente vuelve
+            después; un hueco, si la cita se crea en ese mismo rato. Ventana de 30 días.
+          </p>
+        </div>
+      </section>
 
       <Link
         to="/panel/recepcion"
@@ -411,6 +510,76 @@ export default function Panel() {
         Los ingresos se calculan con las visitas registradas a precio de tarifa. La caja real —efectivo,
         tarjeta, bonos— llega en la siguiente entrega.
       </p>
+
+      <Sheet
+        open={!!sugerencia}
+        onClose={() => setSugerencia(null)}
+        titulo="Mensaje preparado"
+        descripcion={
+          sugerencia
+            ? `${sugerencia.cliente.nombre} · ${telefonoBonito(sugerencia.cliente.telefono)}`
+            : ''
+        }
+        pie={
+          <div className="flex flex-col gap-2">
+            <Btn
+              onClick={() => {
+                if (!sugerencia) return;
+                const url = enlaceWhatsapp(sugerencia.cliente, sugerencia.mensaje);
+                if (!url) {
+                  toast('Ese cliente no tiene teléfono', 'aviso');
+                  return;
+                }
+                window.open(url, '_blank', 'noopener');
+                void registrarMensaje({
+                  clienteId: sugerencia.cliente.id,
+                  tipo: sugerencia.tipoMensaje,
+                  canal: 'whatsapp',
+                  texto: sugerencia.mensaje,
+                  motivo: sugerencia.tipo,
+                  inicio: sugerencia.inicio ?? null,
+                });
+                setSugerencia(null);
+                toast('Abierto WhatsApp. Queda registrado para medir el resultado.', 'ok');
+              }}
+            >
+              <MessageCircle size={14} /> Abrir WhatsApp
+            </Btn>
+            <Btn
+              v="quiet"
+              onClick={() => {
+                if (!sugerencia) return;
+                void navigator.clipboard
+                  .writeText(sugerencia.mensaje)
+                  .then(() => toast('Texto copiado', 'info'))
+                  .catch(() => toast('No se pudo copiar', 'aviso'));
+              }}
+            >
+              Copiar el texto
+            </Btn>
+          </div>
+        }
+      >
+        {sugerencia && (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Pill tono="brand">{ETIQUETA_SUGERENCIA[sugerencia.tipo]}</Pill>
+              <span className="text-[11px] text-muted">
+                {sugerencia.cliente.consentimientos.avisos || sugerencia.cliente.consentimientos.marketing
+                  ? 'Con consentimiento'
+                  : 'Sin consentimiento'}
+              </span>
+            </div>
+            <p className="rounded-[3px] border border-line bg-paper px-3.5 py-3 font-serif text-[14px] italic leading-relaxed text-ink">
+              {sugerencia.mensaje}
+            </p>
+            <p className="text-[11px] leading-relaxed text-faint">
+              Se envía desde tu WhatsApp, con tu número. JULEX no usa la API de Meta ni guarda la
+              conversación: solo registra que has preparado el mensaje para poder medir si funciona.
+            </p>
+          </div>
+        )}
+      </Sheet>
 
       <Sheet
         open={!!recordar}

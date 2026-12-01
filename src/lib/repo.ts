@@ -223,6 +223,7 @@ export async function actualizarCliente(
     como_corta?: string;
     notas?: string;
     preferencias?: string;
+    cumple?: string | null;
     cons_datos?: boolean;
     cons_avisos?: boolean;
     cons_marketing?: boolean;
@@ -387,6 +388,8 @@ export async function insertarMensaje(datos: {
   tipo: TipoMensaje;
   canal: 'whatsapp' | 'sms';
   texto: string;
+  motivo?: string | null;
+  inicio?: string | null;
 }): Promise<void> {
   const sb = exigirCliente();
   const { error } = await sb.from('mensajes_log').insert({
@@ -396,6 +399,8 @@ export async function insertarMensaje(datos: {
     canal: datos.canal,
     texto: datos.texto,
     estado: 'simulado',
+    motivo: datos.motivo ?? null,
+    inicio: datos.inicio ?? null,
   });
   if (error) fallo('registrando el mensaje', error);
 }

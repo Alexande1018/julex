@@ -112,6 +112,7 @@ export function aCliente(r: Fila): Cliente {
       promociones: r.cons_promociones === true,
     },
     privacidad: (s(r.privacidad, 'activo') as Cliente['privacidad']) ?? 'activo',
+    cumple: r.cumple ? s(r.cumple) : null,
     creadoEn: s(r.creado_en),
   };
 }
@@ -205,6 +206,8 @@ export function aMensaje(r: Fila): Mensaje {
     estado: 'simulado',
     fecha: s(r.fecha),
     texto: s(r.texto),
+    motivo: r.motivo ? s(r.motivo) : null,
+    inicio: r.inicio ? s(r.inicio) : null,
   };
 }
 

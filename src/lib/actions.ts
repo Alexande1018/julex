@@ -169,6 +169,7 @@ export async function actualizarCliente(
     if (patch.comoCorta !== undefined) fila.como_corta = patch.comoCorta;
     if (patch.notas !== undefined) fila.notas = patch.notas;
     if (patch.preferencias !== undefined) fila.preferencias = patch.preferencias;
+    if (patch.cumple !== undefined) fila.cumple = patch.cumple;
     if (patch.consentimientos) {
       fila.cons_datos = patch.consentimientos.datos;
       fila.cons_avisos = patch.consentimientos.avisos;
@@ -582,6 +583,8 @@ export async function registrarMensaje(input: {
   tipo: TipoMensaje;
   canal: 'whatsapp' | 'sms';
   texto: string;
+  motivo?: string | null;
+  inicio?: string | null;
 }): Promise<void> {
   const db = store.read();
   const barberiaId = db.sesion?.barberiaId ?? db.barberias[0].id;
@@ -605,6 +608,8 @@ export async function registrarMensaje(input: {
       estado: 'simulado',
       fecha: new Date().toISOString(),
       texto: input.texto,
+      motivo: input.motivo ?? null,
+      inicio: input.inicio ?? null,
     });
     evento(d, 'mensaje_simulado', barberiaId, input.clienteId, { tipo: input.tipo, canal: input.canal });
   });

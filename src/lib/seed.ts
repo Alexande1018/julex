@@ -90,6 +90,7 @@ interface Ficha {
   preferencias: string;
   cortes: number;
   diasUltima: number;
+  cumple?: string;
   consentimientos: { datos: boolean; avisos: boolean; marketing: boolean };
 }
 
@@ -104,6 +105,7 @@ const FICHAS: Ficha[] = [
     preferencias: 'Mañanas antes de las 10.',
     cortes: 3,
     diasUltima: 0,
+    cumple: '1990-12-03',
     consentimientos: { datos: true, avisos: true, marketing: true },
   },
   {
@@ -126,6 +128,7 @@ const FICHAS: Ficha[] = [
     preferencias: 'Después de las 18:00.',
     cortes: 12,
     diasUltima: 40,
+    cumple: '1987-12-06',
     consentimientos: { datos: true, avisos: false, marketing: true },
   },
   {
@@ -217,6 +220,7 @@ export function buildSeed(): Db {
       comoCorta: f.comoCorta,
       notas: f.notas,
       preferencias: f.preferencias,
+      cumple: f.cumple ?? null,
       consentimientos: {
         datos: true,
         avisos: f.consentimientos.avisos,
