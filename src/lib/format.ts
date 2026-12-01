@@ -14,6 +14,16 @@ const MESES = [
   'diciembre',
 ];
 
+/** «Prueba Reseñas» → «prueba-resenas»: sin acentos y sin guiones raros. */
+export function slugDe(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 export function toDate(v: string | Date): Date {
   return v instanceof Date ? v : new Date(v);
 }

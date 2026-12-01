@@ -5,7 +5,7 @@ import { Btn, Eyebrow, Field, Rule, Wordmark, cn, inputClases, toast } from '../
 import { TIPOS, vocabulario } from '../lib/vocabulario';
 import type { TipoNegocio } from '../lib/types';
 import { haySupabase, supabase } from '../lib/supabase';
-import { fmtEuros } from '../lib/format';
+import { fmtEuros, slugDe } from '../lib/format';
 import { CUOTA_MENSUAL, IVA, LLAVEROS_INCLUIDOS, MINIMO_PEDIDO, PRECIO_LLAVERO } from '../lib/precios';
 
 const PROVINCIAS = [
@@ -69,7 +69,7 @@ export default function AltaNegocio() {
     try {
       const { data, error } = await supabase.rpc('crear_alta_publica', {
         p_nombre: form.nombre.trim(),
-        p_slug: form.nombre.trim(),
+        p_slug: slugDe(form.nombre) || 'mi-negocio',
         p_email: form.email.trim(),
         p_password: form.password,
         p_tipo: form.tipo,

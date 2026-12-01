@@ -197,6 +197,62 @@ export default function Panel() {
     toast('Solicitud enviada al administrador', 'ok');
   };
 
+  /** Abre WhatsApp o la app de SMS, registra el envío y marca la reseña. */
+  const enviarSugerencia = (s: Sugerencia, canal: 'whatsapp' | 'sms') => {
+    const tel = s.cliente.telefono.replace(/\D/g, '');
+    if (tel.length < 6) {
+      toast('Ese cliente no tiene teléfono', 'aviso');
+      return;
+    }
+
+    if (canal === 'whatsapp') {
+      const url = enlaceWhatsapp(s.cliente, s.mensaje);
+      if (!url) {
+        toast('Ese cliente no tiene teléfono', 'aviso');
+        return;
+      }
+      window.open(url, '_blank', 'noopener');
+    } else {
+      const movil = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+      if (!movil) {
+        void navigator.clipboard
+          .writeText(s.mensaje)
+          .then(() => toast('Texto copiado: pégalo en un SMS', 'info'))
+          .catch(() => toast('No se pudo copiar', 'aviso'));
+      } else {
+        const sep = /iPhone|iPad/i.test(navigator.userAgent) ? '&' : '?';
+        window.location.href = `sms:${tel}${sep}body=${encodeURIComponent(s.mensaje)}`;
+      }
+    }
+
+    void registrarMensaje({
+      clienteId: s.cliente.id,
+      tipo: s.tipoMensaje,
+      canal,
+      texto: s.mensaje,
+      motivo: s.tipo,
+      inicio: s.inicio ?? null,
+    });
+
+    if (supabase && s.tipo === 'resena') {
+      void supabase
+        .from('resenas')
+        .update({ estado: 'enviada', enviada_en: new Date().toISOString(), canal })
+        .eq('barberia_id', barberia.id)
+        .eq('cliente_id', s.cliente.id)
+        .eq('estado', 'pendiente');
+      setResenas((x) => x.filter((r) => r.cliente_id !== s.cliente.id));
+    }
+
+    setSugerencia(null);
+    toast(
+      canal === 'sms'
+        ? 'SMS preparado. Queda registrado para medir el resultado.'
+        : 'Abierto WhatsApp. Queda registrado para medir el resultado.',
+      'ok',
+    );
+  };
+
   return (
     <Shell barberia={barberia} activo="/barbero/panel">
       <div className="pt-5">
@@ -531,41 +587,11 @@ export default function Panel() {
         }
         pie={
           <div className="flex flex-col gap-2">
-            <Btn
-              onClick={() => {
-                if (!sugerencia) return;
-                const url = enlaceWhatsapp(sugerencia.cliente, sugerencia.mensaje);
-                if (!url) {
-                  toast('Ese cliente no tiene teléfono', 'aviso');
-                  return;
-                }
-                window.open(url, '_blank', 'noopener');
-                void registrarMensaje({
-                  clienteId: sugerencia.cliente.id,
-                  tipo: sugerencia.tipoMensaje,
-                  canal: 'whatsapp',
-                  texto: sugerencia.mensaje,
-                  motivo: sugerencia.tipo,
-                  inicio: sugerencia.inicio ?? null,
-                });
-                if (supabase && sugerencia.tipo === 'resena') {
-                  void supabase
-                    .from('resenas')
-                    .update({
-                      estado: 'enviada',
-                      enviada_en: new Date().toISOString(),
-                      canal: 'whatsapp',
-                    })
-                    .eq('barberia_id', barberia.id)
-                    .eq('cliente_id', sugerencia.cliente.id)
-                    .eq('estado', 'pendiente');
-                  setResenas((x) => x.filter((r) => r.cliente_id !== sugerencia.cliente.id));
-                }
-                setSugerencia(null);
-                toast('Abierto WhatsApp. Queda registrado para medir el resultado.', 'ok');
-              }}
-            >
+            <Btn onClick={() => sugerencia && enviarSugerencia(sugerencia, 'whatsapp')}>
               <MessageCircle size={14} /> Abrir WhatsApp
+            </Btn>
+            <Btn v="outline" onClick={() => sugerencia && enviarSugerencia(sugerencia, 'sms')}>
+              Enviar por SMS
             </Btn>
             <Btn
               v="quiet"
@@ -596,8 +622,9 @@ export default function Panel() {
               {sugerencia.mensaje}
             </p>
             <p className="text-[11px] leading-relaxed text-faint">
-              Se envía desde tu WhatsApp, con tu número. JULEX no usa la API de Meta ni guarda la
-              conversación: solo registra que has preparado el mensaje para poder medir si funciona.
+              Se envía desde tu WhatsApp o tu app de mensajes, con tu número. JULEX no usa la API de
+              Meta ni guarda la conversación: solo registra que has preparado el mensaje para poder medir
+              si funciona. En el ordenador, SMS copia el texto para que lo pegues.
             </p>
           </div>
         )}
