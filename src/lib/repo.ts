@@ -74,7 +74,7 @@ export async function cargarTodo(): Promise<Db | null> {
         .order('creado_en'),
       porLocal('lista_espera_oferta')
         .in('estado', ['pendiente', 'enviada'])
-        .order('creado_en', { ascending: false })
+        .order('creada_en', { ascending: false })
         .limit(300),
     ]);
 
