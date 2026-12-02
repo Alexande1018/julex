@@ -2,7 +2,7 @@
 
 **Fecha:** 2 de diciembre de 2026
 **Repositorio:** `/home/alexander/Escritorio/harness/julex`
-**Estado:** migración `0054` aplicada y Edge Function `companero` desplegada en producción; frontend pendiente del CI.
+**Estado:** migración `0054`, Edge Function `companero` y frontend desplegados y verificados en producción.
 **Alcance:** convertir el asistente integrado en una forma completa de usar JULEX, sin romper la app existente.
 
 ---
@@ -41,7 +41,7 @@ La conclusión corta: **el usuario ya puede preguntar, decidir y actuar sin sabe
 4. **Implementación por capas**: catálogo → cálculos → herramientas → SQL → Edge Function → UI → pruebas.
 5. **Validación** con TypeScript, build, PGlite y Playwright.
 
-La migración y la Edge Function se han desplegado en el proyecto de producción `lgcaqzraqhecyzxkgujh`. El frontend se publica al hacer push a `main` (Cloudflare Pages). Además, se hizo una prueba de humo real con un local temporal: autenticación, resumen, modelo y botones; el local y el usuario de prueba se borraron después.
+La migración, la Edge Function y el frontend se han desplegado en el proyecto de producción `lgcaqzraqhecyzxkgujh` (commit `4cc281a`, CI de Cloudflare Pages en verde). Además, se hizo una prueba de humo real con un local temporal: autenticación, resumen, modelo y botones; el local y el usuario de prueba se borraron después.
 
 ---
 
@@ -449,7 +449,7 @@ Todas las de la sección 6: 174 unitarias, 327 de esquema, 28 E2E del Compañero
 
 ### 7.7. Qué limitaciones permanecen
 
-1. **El frontend aún no está publicado.** La migración y la función ya están en producción y probadas; la interfaz del Compañero llega al hacer push a `main`, que dispara el CI de Cloudflare Pages. Hasta entonces, la web antigua no muestra la burbuja.
+1. **Falta validación con usuarios reales.** La prueba de producción se hizo con un local temporal y se borró después; falta que un dueño y un empleado reales usen el Compañero durante unos días y revisar sus respuestas.
 2. **El Compañero de administración es de solo lectura.** Consulta locales y cobros y explica funciones; no crea locales ni cambia cobros desde el chat.
 3. **El asistente del cliente mantiene su motor actual.** Se le añadieron accesos rápidos, pero no se reescribió su Edge Function ni se le dieron las herramientas nuevas del equipo.
 4. **La búsqueda de clientes es limitada.** No usa `unaccent`; se ha añadido `translate` para vocales y ñ, pero nombres con caracteres muy raros pueden no encontrarse.
@@ -479,7 +479,8 @@ Para controlar el gasto: poner un límite mensual en el proveedor, mantener `COM
 - Migración `0054_companero.sql`: aplicada en una transacción. Verificadas las tablas `companero_conversacion`, `companero_mensaje` y `companero_accion`, y las 15 funciones `companero_*`.
 - Edge Function `companero`: desplegada con `--use-api`; responde `401` sin sesión y `200` con un JWT válido.
 - Prueba real: usuario temporal, local temporal, inicio de sesión, llamada a la función con «¿Cómo va el negocio?». Respondió con las cifras reales del resumen y dos botones; coste registrado `0,003953 $` (11.664 tokens de entrada, 378 de salida). Después se borraron el local y el usuario de prueba; no quedan restos.
-- Pendiente: publicar el frontend (push a `main` → Cloudflare Pages).
+- Frontend: desplegado por el CI de Cloudflare Pages con el commit `4cc281a`; verificado en `https://julex.app` con un local temporal (login real, burbuja, respuesta con cifras y botones).
+- Limpieza: el local y el usuario temporales se borraron; no quedan restos.
 
 ### 8.2. Repetir el despliegue
 
@@ -556,4 +557,4 @@ Para controlar el gasto: poner un límite mensual en el proveedor, mantener `COM
 
 El Compañero ya no es un chatbot pegado a la app: es una capa de conocimiento, datos y acciones sobre las mismas reglas de JULEX. Sabe lo que existe, consulta lo que puede, propone lo que cambia y lleva al usuario a la pantalla exacta. Lo que no sabe lo dice; lo que no puede, no lo ofrece; lo que ejecuta, lo confirma y lo registra.
 
-La migración y la función ya están desplegadas y probadas con una clave de IA real. Queda publicar el frontend por CI y revisar el resultado con usuarios de los tres perfiles. Es el siguiente paso, no un requisito de diseño.
+La migración, la función y el frontend ya están desplegados y probados con una clave de IA real. Queda revisar el resultado con usuarios de los tres perfiles. Es el siguiente paso, no un requisito de diseño.
