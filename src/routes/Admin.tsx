@@ -21,6 +21,7 @@ import {
   toast,
 } from '../components/ui';
 import { AdminEntreColegas } from '../components/AdminEntreColegas';
+import { CompañeroAdmin } from '../components/CompaneroAdmin';
 
 interface LocalAdmin {
   id: string;
@@ -683,6 +684,7 @@ export default function Admin() {
           </Link>
         </div>
       </div>
+      <CompañeroAdmin />
     </div>
   );
 }

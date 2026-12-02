@@ -51,7 +51,7 @@ export default function Ficha() {
   const barberia = barberiaActiva(db);
   const v = vocabulario(barberia.tipo);
 
-  const [editCorta, setEditCorta] = useState(false);
+  const [editCorta, setEditCorta] = useState(() => new URLSearchParams(loc.search).get('editar') === '1');
   const [editNotas, setEditNotas] = useState(false);
   const [corta, setCorta] = useState('');
   const [notas, setNotas] = useState('');

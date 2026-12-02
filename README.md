@@ -102,6 +102,12 @@ npm run preflight      # proyecto, tablas, funciones y bucket de logos
   La atribución se hace dentro de `crear_alta_publica()`; el pago lo confirma el webhook de Stripe;
   la validación se cierra con un barrido diario. Los pedidos reservan bloques de llaveros y los
   liberan o canjean de forma transaccional.
+- `0054_companero.sql`: el **Compañero** dentro de la app. Añade conversaciones y mensajes por
+  usuario, propuestas de escritura que solo se ejecutan al confirmar, un registro de acciones y
+  funciones de consulta agregada (`companero_resumen`, `companero_clientes`, `companero_agenda`,
+  `companero_huecos`, `companero_equipo`, `companero_llaveros`, `companero_cola`,
+  `companero_suscripcion`, `companero_escaparate`, `companero_recepcion`). Nada de eso salta la
+  RLS: cada función comprueba que el local es el del usuario (o que es administrador).
 
 ### Privacidad del enlace del cliente
 
@@ -146,6 +152,8 @@ Suite de humo con navegador real contra el build de producción:
 npm run build:demo     # modo local, sin Supabase: es contra lo que prueban los tests
 npm run preview:demo   # en otra terminal (http://127.0.0.1:4173)
 npm run test:e2e
+npm run test:companero
+npm run test:companero:e2e   # con preview:demo corriendo
 ```
 
 Si tienes `.env.local`, `npm run build` compila en **modo real** y la suite, que da por hechos los
@@ -169,12 +177,13 @@ npm run test:esquema
 
 Levanta un **PostgreSQL 18 real en WASM** (PGlite), crea los roles y los esquemas `auth`/`storage`
 que Supabase ya trae, aplica las migraciones tal cual y comprueba las reglas del negocio:
-300 comprobaciones sobre el alta del local, las sillas, la coherencia de los llaveros, `atender_cola()` en
+327 comprobaciones sobre el alta del local, las sillas, la coherencia de los llaveros, `atender_cola()` en
 transacción, la recompensa que salta exactamente en la meta, el canje que no borra historial, la
 ficha pública, la disponibilidad real (horario, descansos y bloqueos), la reserva sin dobles, la
 cancelación con sus reglas, la baja del cliente, el PIN de la tarjeta (hash, intentos y bloqueo), el
 asistente (propuestas, mover cita, topes y coste), editar una cita, las series recurrentes, la lista
-de espera pública y la idempotencia de los avisos de Stripe.
+de espera pública, la idempotencia de los avisos de Stripe y el Compañero (consultas, propuestas,
+confirmación única y aislamiento entre locales).
 
 Es la forma de saber que el SQL es válido **antes** de tocar el proyecto real. Única adaptación: el
 test quita la línea de `pgcrypto` porque en PG 18 `gen_random_uuid()` es nativo; en Supabase la
@@ -244,12 +253,12 @@ Lo que hace que funcione tal cual, sin tocar código:
 
 ### Funciones de Supabase
 
-Las cinco funciones (`asistente` y las cuatro de cobro) **no** se publican con el `push`: se despliegan
+Las seis funciones (`asistente`, `companero` y las cuatro de cobro) **no** se publican con el `push`: se despliegan
 a mano. Necesitan un token personal (`sbp_…`, en `~/.dsh/supabase.token` en esta máquina):
 
 ```bash
 export SUPABASE_ACCESS_TOKEN=$(cat ~/.dsh/supabase.token)
-npx supabase functions deploy asistente stripe-checkout stripe-portal stripe-pausa --yes
+npx supabase functions deploy asistente companero stripe-checkout stripe-portal stripe-pausa --yes
 ```
 
 El webhook va **siempre** aparte y con `--no-verify-jwt`: Stripe no manda el token de Supabase y, sin
@@ -354,6 +363,48 @@ propuesta que el barbero acepta— o pedir ayuda. El formulario sigue debajo, po
   (por defecto `deepseek-flash`). Sin ellos la función responde «modo prueba» y no gasta nada.
 
 Pruebas: `npm run test:asistente` (38 comprobaciones del motor, sin Deno ni clave).
+
+## El Compañero
+
+La app entera se puede usar conversando. El **Compañero** es una burbuja que aparece en cualquier
+pantalla del local (y en la consola de administración). No es un chatbot con respuestas escritas: es
+una capa sobre las mismas funciones y los mismos permisos de JULEX.
+
+- **Qué sabe.** Un catálogo central (`supabase/functions/companero/catalogo.ts`) con cada función
+  real: para qué sirve, cómo se usa, dónde está, requisitos, ventajas, problemas habituales y si va
+  incluida en la cuota. El prompt solo lleva el índice y las fichas relevantes; el resto se consulta
+  con `buscar_funcion`. No puede inventar una pantalla que no exista.
+- **Qué datos consulta.** Resumen del negocio, clientes (activos, inactivos, a punto de volver),
+  agenda, huecos reales, servicios, equipo, cola, llaveros, lista de espera, reseñas, escaparate,
+  recepción y cuota. Las consultas son agregadas y por local: no se manda la base de datos al modelo.
+- **Qué acciones puede preparar.** Crear, mover o cancelar citas; marcar una cita; crear fichas;
+  añadir a la cola; aplicar un premio; vincular un llavero; preparar un mensaje de WhatsApp. Las
+  acciones de escritura **no se ejecutan**: se guardan como propuesta y el usuario pulsa
+  «Confirmar». La propuesta caduca a los 15 minutos y el mismo clic dos veces no duplica nada.
+- **A dónde lleva.** A la agenda de un día, al filtro de clientes inactivos, a la ficha de un
+  cliente, a una sección concreta de Ajustes (`#servicios`, `#horario`, `#equipo`…), al panel, a
+  Recepción, a Escaparate, a Entre Colegas o al panel de administración. Los destinos se validan
+  contra un registro y contra el perfil: un empleado no recibe un botón de ajustes.
+- **Cómo respeta los permisos.** El servidor resuelve al usuario por su JWT y su fila en `barberos`;
+  el dueño y el empleado tienen catálogos y herramientas distintas. Un local en solo lectura no
+  recibe herramientas de escritura. El navegador no decide permisos: solo pinta lo que el servidor
+  devuelve.
+- **Cómo se prueba.** `npm run test:companero` (catálogo, permisos, cálculos, validación de
+  argumentos y propuestas) y `node tests/companero-e2e.mjs` sobre el build demo (cifras, filtros,
+  navegación, cita con confirmación y perfil de empleado). El esquema se prueba en PGlite con las
+  funciones reales.
+
+**Despliegue.** Aplica `0054_companero.sql` y despliega la función:
+
+```bash
+npx supabase functions deploy companero --yes
+```
+
+Usa los mismos secretos que el asistente (`ASISTENTE_LLM_URL`, `ASISTENTE_LLM_KEY`,
+`ASISTENTE_LLM_MODEL`) o sus equivalentes `COMPANERO_LLM_*`. Sin secreto, responde en modo prueba
+con el catálogo y no gasta IA. El coste por turno se registra en `companero_conversacion`; los topes
+de gasto del asistente no se comparten automáticamente, así que conviene poner un límite de uso en
+el proveedor.
 
 ## Recepción por WhatsApp
 

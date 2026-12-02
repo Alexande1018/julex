@@ -12,6 +12,9 @@ import Tarjeta from './routes/Tarjeta';
 import Cita from './routes/Cita';
 import Nfc from './routes/Nfc';
 
+const Compañero = lazy(() =>
+  import('./components/Companero').then((m) => ({ default: m.Compañero })),
+);
 const Funciones = lazy(() => import('./routes/Funciones'));
 const Cola = lazy(() => import('./routes/Cola'));
 const Ficha = lazy(() => import('./routes/Ficha'));
@@ -220,6 +223,9 @@ export default function App() {
         <Route path="/local/:slug/fidelizacion" element={<LocalFidelizacion />} />
         <Route path="*" element={<NoEncontrado />} />
         </Routes>
+      </Suspense>
+      <Suspense fallback={null}>
+        <Compañero />
       </Suspense>
       <Toaster />
     </>

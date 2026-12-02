@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { primerNombre } from '../lib/format';
 import {
   estadoAsistente,
@@ -158,6 +159,28 @@ export function Asistente({ token, pin, nombreCliente, nombreLocal }: Props) {
             ))}
           </div>
         )}
+
+        {/* Accesos rápidos: siguen funcionando aunque el chat no entienda algo */}
+        <div className="flex flex-wrap gap-1.5 border-t border-line bg-paper px-3 pt-2.5">
+          <Link
+            to={`/c/${token}/cita`}
+            className="rounded-full border border-line px-2.5 py-1 text-[11px] font-medium text-ink-soft transition-colors hover:border-ink/30 hover:text-ink"
+          >
+            Pedir cita
+          </Link>
+          <button
+            onClick={() => void enviar('¿Cuál es mi próxima cita?')}
+            className="rounded-full border border-line px-2.5 py-1 text-[11px] font-medium text-ink-soft transition-colors hover:border-ink/30 hover:text-ink"
+          >
+            Mi próxima cita
+          </button>
+          <button
+            onClick={() => void enviar('¿Cuántos sellos me faltan para el premio?')}
+            className="rounded-full border border-line px-2.5 py-1 text-[11px] font-medium text-ink-soft transition-colors hover:border-ink/30 hover:text-ink"
+          >
+            Mis sellos
+          </button>
+        </div>
 
         {/* Barra de escribir */}
         <form

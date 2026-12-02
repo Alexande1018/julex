@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Nfc, Plus, Search } from 'lucide-react';
 import { useDb } from '../lib/store';
 import { vocabulario } from '../lib/vocabulario';
@@ -14,8 +14,20 @@ export default function Clientes() {
   const db = useDb();
   const barberia = barberiaActiva(db);
   const v = vocabulario(barberia.tipo);
-  const [q, setQ] = useState('');
-  const [filtro, setFiltro] = useState<Filtro>('todos');
+  const [params, setParams] = useSearchParams();
+  const [q, setQ] = useState(params.get('q') ?? '');
+  const filtroUrl = params.get('filtro');
+  const [filtro, setFiltro] = useState<Filtro>(
+    filtroUrl === 'activos' || filtroUrl === 'inactivos' ? filtroUrl : 'todos',
+  );
+
+  const cambiarFiltro = (valor: Filtro) => {
+    setFiltro(valor);
+    const next = new URLSearchParams(params);
+    if (valor === 'todos') next.delete('filtro');
+    else next.set('filtro', valor);
+    setParams(next, { replace: true });
+  };
 
   const activos = useMemo(
     () => new Set(clientesActivos(db, barberia.id, 30).map((c) => c.id)),
@@ -75,7 +87,7 @@ export default function Clientes() {
           ).map(([valor, etiqueta]) => (
             <button
               key={valor}
-              onClick={() => setFiltro(valor)}
+              onClick={() => cambiarFiltro(valor)}
               className={cn(
                 'rounded-[2px] border px-2.5 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.08em] transition-colors',
                 filtro === valor

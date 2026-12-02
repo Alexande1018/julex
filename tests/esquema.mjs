@@ -808,6 +808,7 @@ async function main() {
     JSON.stringify(tp),
   );
   ok(tagPagado.rows[0].t === 'tokcobro', 'El mismo llavero abre otra vez, sin reasignarlo');
+
   await db.query(`delete from admins where user_id = $1`, [dueno]);
 
   /* ------------------------------------------------------------------ */
@@ -883,6 +884,7 @@ async function main() {
     [topeId],
   );
   ok(cobrado.rows[0].n === 32 && pendiente.rows[0].n === 0, 'El material se marca como cobrado');
+
   await db.query(`delete from admins where user_id = $1`, [dueno]);
 
   /* ------------------------------------------------------------------ */
@@ -934,6 +936,7 @@ async function main() {
   ok(resuelta.rows[0].ok === true, 'El administrador la resuelve');
   ok(tagPide.rows[0].estado === 'retirado', 'Y el llavero queda retirado');
   ok(estadoPet.rows[0].estado === 'resuelta', 'La petición queda cerrada');
+
   await db.query(`delete from admins where user_id = $1`, [dueno]);
 
   /* ------------------------------------------------------------------ */
@@ -1053,6 +1056,7 @@ async function main() {
   await db.query(`select mover_pedido($1, 'enviado')`, [idPedido]);
   const trasEnviar = await db.query(`select estado from pedidos_llavero where id = $1`, [idPedido]);
   ok(trasEnviar.rows[0].estado === 'enviado', 'El aviso se cierra al marcarlo enviado');
+
   await db.query(`delete from admins where user_id = $1`, [dueno]);
 
   /* ------------------------------------------------------------------ */
@@ -2506,7 +2510,135 @@ async function main() {
   await db.exec(`reset role`);
   ok(anonVe === 0, 'Las recomendaciones no se exponen a un anónimo');
 
+
   await db.query(`delete from admins where user_id = $1`, [dueno]);
+  /* ------------------------------------------------------------------ */
+  /* Compañero: consultas, propuestas y confirmación                    */
+  /* ------------------------------------------------------------------ */
+  await db.query(`select set_config('test.uid', $1, false)`, [dueno]);
+
+  const cmPerfil = (await db.query(`select companero_perfil() as p`)).rows[0].p;
+  ok(cmPerfil?.rol === 'dueno' && cmPerfil?.barberia_id === barberiaId, 'El Compañero resuelve al dueño y su local', JSON.stringify(cmPerfil));
+
+  const cmResumen = (await db.query(`select companero_resumen($1) as r`, [barberiaId])).rows[0].r;
+  ok(cmResumen && typeof cmResumen.clientes?.total === 'number', 'El resumen del Compañero es JSON con cifras', JSON.stringify(cmResumen?.clientes));
+  ok(cmResumen.llaveros?.sinAsignar >= 0 && cmResumen.cola !== undefined, 'El resumen incluye llaveros y cola');
+
+  const cmClientes = (await db.query(`select companero_clientes($1, 'todos', 60, '', 5) as r`, [barberiaId])).rows[0].r;
+  ok(Array.isArray(cmClientes) && cmClientes.length >= 1, 'El Compañero lista clientes del local', JSON.stringify(cmClientes?.slice?.(0, 2)));
+  const cmBusqueda = (await db.query(`select companero_clientes($1, 'todos', 60, $2, 5) as r`, [barberiaId, cmClientes?.[0]?.nombre ?? 'x'])).rows[0].r;
+  ok(Array.isArray(cmBusqueda) && cmBusqueda.length >= 1, 'Y busca por nombre', JSON.stringify(cmBusqueda?.slice?.(0, 1)));
+
+  const cmServicios = (await db.query(`select companero_servicios($1) as r`, [barberiaId])).rows[0].r;
+  ok(Array.isArray(cmServicios) && cmServicios.length >= 1, 'El Compañero ve los servicios reales');
+
+  const cmLlaveros = (await db.query(`select companero_llaveros($1) as r`, [barberiaId])).rows[0].r;
+  ok(cmLlaveros.total >= 1 && Array.isArray(cmLlaveros.sin_asignar), 'El Compañero cuenta los llaveros');
+
+  const cmPropuesta = (
+    await db.query(
+      `select companero_proponer('crear_cliente', $1::jsonb, 'Crear ficha de Prueba Compañero', 'bajo', 'test-companero-cliente') as r`,
+      [JSON.stringify({ nombre: 'Prueba Compañero', telefono: '699000111', notas: '' })],
+    )
+  ).rows[0].r;
+  ok(cmPropuesta?.id && cmPropuesta.ya_existia === false, 'Crear una propuesta no ejecuta nada', JSON.stringify(cmPropuesta));
+
+  const cmRepetida = (
+    await db.query(
+      `select companero_proponer('crear_cliente', $1::jsonb, 'Crear ficha de Prueba Compañero', 'bajo', 'test-companero-cliente') as r`,
+      [JSON.stringify({ nombre: 'Prueba Compañero', telefono: '699000111', notas: '' })],
+    )
+  ).rows[0].r;
+  ok(cmRepetida.id === cmPropuesta.id && cmRepetida.ya_existia === true, 'La misma propuesta pendiente no se duplica');
+
+  const cmAntes = (await db.query(`select count(*)::int as n from clientes where barberia_id = $1`, [barberiaId])).rows[0].n;
+  const cmEjecutada = (await db.query(`select companero_confirmar($1) as r`, [cmPropuesta.id])).rows[0].r;
+  ok(cmEjecutada.ok === true && cmEjecutada.resultado?.cliente_id, 'Confirmar ejecuta la propuesta y devuelve el id', JSON.stringify(cmEjecutada));
+  const cmDespues = (await db.query(`select count(*)::int as n from clientes where barberia_id = $1`, [barberiaId])).rows[0].n;
+  ok(cmDespues === cmAntes + 1, 'La ficha se ha creado exactamente una vez', `${cmAntes} → ${cmDespues}`);
+
+  const cmDosVeces = (await db.query(`select companero_confirmar($1) as r`, [cmPropuesta.id])).rows[0].r;
+  ok(cmDosVeces.ok === false && cmDosVeces.error === 'ya_resuelta', 'Confirmar dos veces no duplica la acción', JSON.stringify(cmDosVeces));
+
+  const cmCliente = cmEjecutada.resultado.cliente_id;
+  const cmPropuestaola = (
+    await db.query(
+      `select companero_proponer('anadir_cola', $1::jsonb, 'Añadir a la cola', 'bajo', 'test-companero-cola') as r`,
+      [JSON.stringify({ cliente_id: cmCliente, servicio_id: null })],
+    )
+  ).rows[0].r;
+  const cmCola = (await db.query(`select companero_confirmar($1) as r`, [cmPropuestaola.id])).rows[0].r;
+  ok(cmCola.ok === true && cmCola.resultado?.cola_id, 'El Compañero puede añadir a la cola tras confirmar', JSON.stringify(cmCola));
+
+  const cmEstado = (await db.query(`select estado from companero_accion where id = $1`, [cmPropuestaola.id])).rows[0].estado;
+  ok(cmEstado === 'ejecutada', 'La acción queda registrada como ejecutada');
+
+  /* Aislamiento: otro local no puede pedir datos de este */
+  const cmOtra = (await db.query(`select id from barberias where slug = 'barberia-otra'`)).rows[0].id;
+  let cmAislamiento = false;
+  try {
+    await db.query(`select companero_resumen($1)`, [cmOtra]);
+  } catch (e) {
+    cmAislamiento = /sin_permiso/.test(e.message);
+  }
+  ok(cmAislamiento, 'El Compañero no deja leer otro local');
+
+
+  const cmAgenda2 = (await db.query(`select companero_agenda($1, current_date, current_date + 7, '', 10) as r`, [barberiaId])).rows[0].r;
+  ok(Array.isArray(cmAgenda2), 'El Compañero lee la agenda');
+  const cmEquipo2 = (await db.query(`select companero_equipo($1) as r`, [barberiaId])).rows[0].r;
+  ok(Array.isArray(cmEquipo2) && cmEquipo2.length >= 1, 'El Compañero lee el equipo');
+  const cmCola2 = (await db.query(`select companero_cola($1) as r`, [barberiaId])).rows[0].r;
+  ok(Array.isArray(cmCola2.esperando) && Array.isArray(cmCola2.sillon), 'El Compañero lee la cola');
+  const cmSuscripcion2 = (await db.query(`select companero_suscripcion($1) as r`, [barberiaId])).rows[0].r;
+  ok(cmSuscripcion2?.cuota === 25 && cmSuscripcion2?.estado_cobro === 'al_dia', 'El Compañero lee la cuota', JSON.stringify(cmSuscripcion2));
+  const cmEscaparate2 = (await db.query(`select companero_escaparate($1) as r`, [barberiaId])).rows[0].r;
+  ok(typeof cmEscaparate2?.fotos === 'number', 'El Compañero lee el escaparate', JSON.stringify(cmEscaparate2));
+  const cmRecepcion2 = (await db.query(`select companero_recepcion($1) as r`, [barberiaId])).rows[0].r;
+  ok(cmRecepcion2?.contratada === false, 'El Compañero lee la recepción', JSON.stringify(cmRecepcion2));
+
+  const cmServicio2 = cmServicios[0];
+  const cmHuecos2 = (await db.query(`select companero_huecos($1, current_date + 1, $2) as r`, [barberiaId, cmServicio2.minutos])).rows[0].r;
+  ok(Array.isArray(cmHuecos2), 'El Compañero consulta huecos reales', JSON.stringify(cmHuecos2?.slice?.(0, 1)));
+  if (Array.isArray(cmHuecos2) && cmHuecos2.length > 0) {
+    const cmInicio2 = cmHuecos2[0];
+    const cmPropuestaCita2 = (
+      await db.query(
+        `select companero_proponer('crear_cita', $1::jsonb, 'Cita de prueba', 'medio', 'test-companero-cita') as r`,
+        [JSON.stringify({ cliente_id: cmCliente, servicio_id: cmServicio2.id, inicio: cmInicio2, nota: '' })],
+      )
+    ).rows[0].r;
+    const cmCita2 = (await db.query(`select companero_confirmar($1) as r`, [cmPropuestaCita2.id])).rows[0].r;
+    ok(cmCita2.ok === true && cmCita2.resultado?.cita_id, 'El Compañero crea la cita solo al confirmar', JSON.stringify(cmCita2));
+
+    const cmCancelar2 = (
+      await db.query(
+        `select companero_proponer('cancelar_cita', $1::jsonb, 'Cancelar la cita de prueba', 'alto', 'test-companero-cancelar') as r`,
+        [JSON.stringify({ cita_id: cmCita2.resultado.cita_id, motivo: 'prueba' })],
+      )
+    ).rows[0].r;
+    const cmCancelada2 = (await db.query(`select companero_confirmar($1) as r`, [cmCancelar2.id])).rows[0].r;
+    const cmEstadoCita2 = (await db.query(`select estado from citas where id = $1`, [cmCita2.resultado.cita_id])).rows[0].estado;
+    ok(cmCancelada2.ok === true && cmEstadoCita2 === 'cancelada', 'El Compañero cancela solo al confirmar', cmEstadoCita2);
+  } else {
+    ok(true, 'Sin huecos disponibles no se prueba la creación de cita');
+  }
+
+
+  /* El administrador tiene su propio perfil, sin barbería propia */
+  const cmAdmin = '33333333-3333-3333-3333-333333333333';
+  await db.query(`insert into auth.users (id) values ($1) on conflict do nothing`, [cmAdmin]);
+  await db.query(`insert into admins (user_id) values ($1) on conflict do nothing`, [cmAdmin]);
+  await db.query(`select set_config('test.uid', $1, false)`, [cmAdmin]);
+  const cmPerfilAdmin = (await db.query(`select companero_perfil() as p`)).rows[0].p;
+  ok(cmPerfilAdmin?.rol === 'admin' && cmPerfilAdmin?.barberia_id === null, 'El Compañero reconoce al administrador', JSON.stringify(cmPerfilAdmin));
+  const cmResumenAdmin = (await db.query(`select companero_resumen($1) as r`, [barberiaId])).rows[0].r;
+  ok(cmResumenAdmin && typeof cmResumenAdmin.clientes?.total === 'number', 'El administrador puede consultar un local');
+  await db.query(`delete from admins where user_id = $1`, [cmAdmin]);
+  await db.query(`select set_config('test.uid', $1, false)`, [dueno]);
+
+  await db.query(`delete from companero_accion where barbero_id = $1`, [dueno]);
+
   await db.close();
 }
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, Circle, Download, LogOut, Plus, RotateCcw, Trash2, UserPlus } from 'lucide-react';
 import { useDb } from '../lib/store';
 import {
@@ -246,6 +246,14 @@ export default function Ajustes() {
   const [dias, setDias] = useState<DiaHorario[]>(guardado);
   const [sucio, setSucio] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const loc = useLocation();
+
+  useEffect(() => {
+    const id = loc.hash.replace('#', '');
+    if (!id) return;
+    const t = setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 80);
+    return () => clearTimeout(t);
+  }, [loc.hash]);
 
   useEffect(() => {
     if (!sucio) setDias(guardado);
@@ -411,7 +419,7 @@ export default function Ajustes() {
       )}
 
       {/* LOCAL */}
-      <section className="mt-7">
+      <section className="mt-7 scroll-mt-24" id="local">
         <div className="flex items-baseline justify-between gap-3">
           <Eyebrow>Local</Eyebrow>
           <span className="text-[10.5px] text-faint">Así te ve el cliente</span>
@@ -572,7 +580,7 @@ export default function Ajustes() {
       <Rule className="my-6" />
 
       {/* HORARIO */}
-      <section>
+      <section className="scroll-mt-24" id="horario">
         <div className="flex items-baseline justify-between gap-3">
           <Eyebrow>Horario</Eyebrow>
           {sucio && <span className="text-[10.5px] font-semibold text-bronze">sin guardar</span>}
@@ -687,7 +695,7 @@ export default function Ajustes() {
       <Rule className="my-6" />
 
       {/* SERVICIOS */}
-      <section>
+      <section className="scroll-mt-24" id="servicios">
         <div className="flex items-baseline justify-between">
           <Eyebrow>Servicios</Eyebrow>
           <span className="num text-[11px] text-faint">{servicios.length}</span>
@@ -763,7 +771,7 @@ export default function Ajustes() {
       <Rule className="my-6" />
 
       {/* PUESTOS */}
-      <section>
+      <section className="scroll-mt-24" id="puestos">
         <div className="flex items-end justify-between">
           <Eyebrow>{v.puestos}</Eyebrow>
           <span className="num text-[11px] text-faint">
@@ -828,7 +836,7 @@ export default function Ajustes() {
       <Rule className="my-6" />
 
       {/* CUOTA JULEX */}
-      <section>
+      <section className="scroll-mt-24" id="cuota">
         <Eyebrow>Tu cuota JULEX</Eyebrow>
         <div className="mt-2 rounded-[4px] border border-line bg-paper px-4 py-3.5">
           <div className="flex items-end justify-between">
@@ -865,6 +873,7 @@ export default function Ajustes() {
       <Rule className="my-6" />
 
       {/* ASISTENTE DEL LLAVERO */}
+      <div className="scroll-mt-24" id="avisos" />
       {haySupabase && <AsistenteAjustes barberiaId={barberia.id} />}
 
       <Rule className="my-6" />
@@ -1019,7 +1028,7 @@ export default function Ajustes() {
       <Rule className="my-6" />
 
       {/* ESCAPARATE */}
-      <section>
+      <section className="scroll-mt-24" id="escaparate">
         <div className="flex items-baseline justify-between gap-3">
           <Eyebrow>Mi Escaparate</Eyebrow>
           <Pill tono="neutral">5 €/mes + IVA</Pill>
@@ -1036,7 +1045,7 @@ export default function Ajustes() {
       <Rule className="my-6" />
 
       {/* CUMPLIMIENTO */}
-      <section>
+      <section className="scroll-mt-24" id="cumplimiento">
         <Eyebrow>Cumplimiento</Eyebrow>
         <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
           Estos datos identifican al local en sus páginas legales. Si faltan, las reservas siguen
@@ -1188,7 +1197,7 @@ export default function Ajustes() {
       <Rule className="my-6" />
 
       {/* EQUIPO */}
-      <section>
+      <section className="scroll-mt-24" id="equipo">
         <Eyebrow>Equipo</Eyebrow>
         <p className="mt-1.5 text-[11.5px] leading-relaxed text-muted">
           Los empleados entran con su propia cuenta y trabajan la cola, la agenda y las fichas.
@@ -1260,7 +1269,7 @@ export default function Ajustes() {
       <Rule className="my-6" />
 
       {/* DATOS */}
-      <section className="pb-6">
+      <section className="pb-6 scroll-mt-24" id="datos">
         <Eyebrow>Datos</Eyebrow>
         <div className="mt-2.5 flex flex-wrap gap-2">
           {!haySupabase && (

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Copy, Repeat } from 'lucide-react';
 import { useDb } from '../lib/store';
 import {
@@ -83,8 +83,28 @@ function rangoEspera(e: Espera): string {
 export default function Agenda() {
   const db = useDb();
   const barberia = barberiaActiva(db);
-  const [offset, setOffset] = useState(0);
-  const [nueva, setNueva] = useState(false);
+  const [params] = useSearchParams();
+  const fechaUrl = params.get('fecha');
+  const [offset, setOffset] = useState(() => {
+    if (!fechaUrl) return 0;
+    const [y, m, d] = fechaUrl.split('-').map(Number);
+    if (!y || !m || !d) return 0;
+    const destino = new Date(y, m - 1, d);
+    const hoy = new Date();
+    const base = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+    return Math.round((destino.getTime() - base.getTime()) / 86_400_000);
+  });
+  const [nueva, setNueva] = useState(params.get('nueva') === '1');
+
+  useEffect(() => {
+    if (!fechaUrl) return;
+    const [y, m, d] = fechaUrl.split('-').map(Number);
+    if (!y || !m || !d) return;
+    const destino = new Date(y, m - 1, d);
+    const hoy = new Date();
+    const base = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+    setOffset(Math.round((destino.getTime() - base.getTime()) / 86_400_000));
+  }, [fechaUrl]);
   const [filtro, setFiltro] = useState<string>('todas');
   const [editando, setEditando] = useState<Cita | null>(null);
   const [serieACancelar, setSerieACancelar] = useState<Cita | null>(null);

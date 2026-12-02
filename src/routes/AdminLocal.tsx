@@ -5,6 +5,7 @@ import { haySupabase, supabase } from '../lib/supabase';
 import { fmtEuros } from '../lib/format';
 import { CUOTA_MENSUAL, LLAVEROS_INCLUIDOS, MINIMO_PEDIDO, PRECIO_LLAVERO } from '../lib/precios';
 import { Salir } from '../components/Salir';
+import { CompañeroAdmin } from '../components/CompaneroAdmin';
 import { CodigoQr } from '../components/CodigoQr';
 import { TIPOS, vocabulario } from '../lib/vocabulario';
 import type { TipoNegocio } from '../lib/types';
@@ -653,6 +654,7 @@ export default function AdminLocal() {
           </p>
         </section>
       </div>
+      <CompañeroAdmin />
     </div>
   );
 }

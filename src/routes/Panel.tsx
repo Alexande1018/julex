@@ -416,7 +416,7 @@ export default function Panel() {
 
       <Rule className="my-6" />
 
-      <section>
+      <section id="resenas">
         {resenas.length > 0 && (
           <>
             <div className="flex items-baseline justify-between">
@@ -463,7 +463,7 @@ export default function Panel() {
           </>
         )}
 
-        <div className="flex items-baseline justify-between">
+        <div id="sin-venir" className="flex items-baseline justify-between scroll-mt-24">
           <Eyebrow>Sin venir más de 60 días</Eyebrow>
           <span className="num text-[11px] text-faint">{inactivos.length}</span>
         </div>
