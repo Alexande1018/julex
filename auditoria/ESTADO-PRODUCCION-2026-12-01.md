@@ -74,7 +74,7 @@ siguen abiertos: esta actualización no los toca.
 
 Se despliega **Entre colegas**. Migración `0053_entre_colegas` aplicada en el
 proyecto real; `stripe-webhook` versión 28 con la confirmación de pago y los
-eventos de cancelación/reembolso; app desplegada desde `4fa44e8`.
+eventos de cancelación/reembolso; app desplegada desde `97d9511` (con la corrección de la columna de ofertas de espera).
 
 - Prueba real de atribución: un alta con `p_ref=2Y8RHT` creó la recomendación
   pendiente de 5 llaveros para Barbería Pablo. El local y el usuario de prueba
