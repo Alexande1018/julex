@@ -19,6 +19,7 @@ const Alta = lazy(() => import('./routes/Alta'));
 const Clientes = lazy(() => import('./routes/Clientes'));
 const Agenda = lazy(() => import('./routes/Agenda'));
 const Panel = lazy(() => import('./routes/Panel'));
+const EntreColegas = lazy(() => import('./routes/EntreColegas'));
 const Recepcion = lazy(() => import('./routes/Recepcion'));
 const Ajustes = lazy(() => import('./routes/Ajustes'));
 const Escaparate = lazy(() => import('./routes/Escaparate'));
@@ -159,6 +160,14 @@ export default function App() {
           element={
             <Requiere>
               <Panel />
+            </Requiere>
+          }
+        />
+        <Route
+          path="/barbero/entre-colegas"
+          element={
+            <Requiere>
+              <EntreColegas />
             </Requiere>
           }
         />

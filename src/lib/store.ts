@@ -43,6 +43,7 @@ const VACIO: Db = {
       proximoPago: null,
       notaCobro: '',
       googleResenaUrl: '',
+      codigoRecomendacion: '',
       altaEn: '',
     },
   ],

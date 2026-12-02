@@ -296,3 +296,19 @@
   from { transform: translateX(-13%) rotate(-12deg) scale(1.18); }
   to { transform: translateX(13%) rotate(-12deg) scale(1.18); }
 }
+
+/* Entre colegas: los llaveros se mecen muy despacio, como colgados. */
+@keyframes julex-llavero {
+  0%, 100% { transform: rotate(-1.2deg) translateY(0); }
+  50% { transform: rotate(1.2deg) translateY(-3px); }
+}
+
+.llavero-flota {
+  transform-box: view-box;
+  transform-origin: 110px 16px;
+  animation: julex-llavero 7s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .llavero-flota { animation: none; }
+}

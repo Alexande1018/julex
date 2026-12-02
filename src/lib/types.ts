@@ -58,6 +58,8 @@ export interface Barberia {
   notaCobro: string;
   /** Enlace a las reseñas del negocio en Google. */
   googleResenaUrl: string;
+  /** Código permanente del programa Entre colegas. */
+  codigoRecomendacion: string;
   altaEn: Iso;
 }
 

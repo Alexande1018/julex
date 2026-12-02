@@ -53,6 +53,7 @@ export function aBarberia(r: Fila): Barberia {
     proximoPago: s(r.proximo_pago) || null,
     notaCobro: s(r.nota_cobro),
     googleResenaUrl: s(r.google_resena_url),
+    codigoRecomendacion: s(r.codigo_recomendacion),
     altaEn: s(r.creado_en),
   };
 }

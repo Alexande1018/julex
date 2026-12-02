@@ -91,6 +91,13 @@ export default function Ajustes() {
   const [invitado, setInvitado] = useState<{ email: string; password_temporal: string } | null>(null);
   const [params] = useSearchParams();
   const pagoOk = params.get('pago') === 'ok';
+  const [bienvenidaColega, setBienvenidaColega] = useState(() => {
+    try {
+      return sessionStorage.getItem('julex.colegas.bienvenida') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [solicitudes, setSolicitudes] = useState<
     { id: string; estado: string; creada_en: string; accion: string | null; clientes: { nombre: string; codigo: string } | null }[]
   >([]);
@@ -377,6 +384,31 @@ export default function Ajustes() {
           {barberia.nombre}
         </h1>
       </div>
+
+      {bienvenidaColega && (
+        <div className="mt-4 rounded-[4px] border border-sage/40 bg-sage/5 px-4 py-3.5">
+          <p className="font-serif text-[18px] leading-tight text-ink">
+            Los buenos negocios se recomiendan entre colegas.
+          </p>
+          <p className="mt-1 text-[11.5px] leading-relaxed text-ink-soft">
+            Has llegado a JULEX por un colega. Cuando tu negocio esté en marcha, tú también podrás
+            recomendar y ganar llaveros.
+          </p>
+          <button
+            onClick={() => {
+              setBienvenidaColega(false);
+              try {
+                sessionStorage.removeItem('julex.colegas.bienvenida');
+              } catch {
+                /* sin almacenamiento */
+              }
+            }}
+            className="mt-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-soft underline decoration-line underline-offset-4"
+          >
+            Entendido
+          </button>
+        </div>
+      )}
 
       {/* LOCAL */}
       <section className="mt-7">

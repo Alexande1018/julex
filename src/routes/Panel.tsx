@@ -17,6 +17,7 @@ import {
 import { fmtEuros, primerNombre, telefonoBonito } from '../lib/format';
 import { enlaceWhatsapp, resumenCompanero, type Sugerencia } from '../lib/companero';
 import { Shell } from '../components/Shell';
+import { TarjetaEntreColegas } from '../components/TarjetaEntreColegas';
 import {
   Btn,
   Eyebrow,
@@ -264,6 +265,8 @@ export default function Panel() {
           Todo sale de las visitas y citas registradas en JULEX. Nada estimado a ojo.
         </p>
       </div>
+
+      <TarjetaEntreColegas />
 
       <section className="mt-5 rounded-[4px] border border-line bg-paper px-4 py-[18px]">
         <div className="flex items-start justify-between gap-3">

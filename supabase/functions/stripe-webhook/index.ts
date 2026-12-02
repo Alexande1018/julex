@@ -174,6 +174,13 @@ async function guardarSuscripcion(sus: any) {
 
   await estadoLocal(barberiaId, sus.status);
 
+  // Entre colegas: una cancelación o impago antes de la validación retira el
+  // premio; si ya estaba disponible, se marca para revisión humana.
+  await admin.rpc('entre_colegas_suscripcion', {
+    p_barberia: barberiaId,
+    p_estado: sus.status,
+  });
+
   // La fecha de pago manda en el barrido diario: si la suscripción está
   // viva, el local no puede volver a caer en solo lectura por un alta
   // antigua. Se toma el fin del periodo que manda Stripe.
@@ -201,6 +208,7 @@ async function crearSuscripcionDeAlta(sesion: any) {
 
   if (existente?.stripe_subscription_id && existente.estado !== 'cancelada') {
     await asegurarPedido(barberiaId);
+    await admin.rpc('entre_colegas_pago_confirmado', { p_barberia: barberiaId });
     return;
   }
 
@@ -226,6 +234,9 @@ async function crearSuscripcionDeAlta(sesion: any) {
 
   await guardarSuscripcion(sus);
   await asegurarPedido(barberiaId);
+
+  // El pago del alta es el primer pago efectivo del negocio invitado.
+  await admin.rpc('entre_colegas_pago_confirmado', { p_barberia: barberiaId });
 }
 
 async function barberiaDeFactura(factura: any): Promise<string | null> {
@@ -245,6 +256,20 @@ async function barberiaDeFactura(factura: any): Promise<string | null> {
   try {
     const sub = await stripe.subscriptions.retrieve(subId);
     return sub.metadata?.barberia_id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+async function barberiaDeCargo(cargo: any): Promise<string | null> {
+  const directo = cargo?.metadata?.barberia_id;
+  if (directo) return directo;
+
+  const piId = typeof cargo?.payment_intent === 'string' ? cargo.payment_intent : null;
+  if (!piId) return null;
+  try {
+    const pi = await stripe.paymentIntents.retrieve(piId);
+    return pi.metadata?.barberia_id ?? null;
   } catch {
     return null;
   }
@@ -329,6 +354,17 @@ Deno.serve(async (req) => {
         if (barberiaId) {
           await marcarPago(barberiaId, null, 'fallido');
           await estadoLocal(barberiaId, 'past_due');
+          await admin.rpc('entre_colegas_suscripcion', {
+            p_barberia: barberiaId,
+            p_estado: 'past_due',
+          });
+        }
+        break;
+      }
+      case 'charge.refunded': {
+        const barberiaId = await barberiaDeCargo(evento.data.object as any);
+        if (barberiaId) {
+          await admin.rpc('entre_colegas_reembolso', { p_barberia: barberiaId });
         }
         break;
       }

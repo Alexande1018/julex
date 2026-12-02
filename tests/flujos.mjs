@@ -381,6 +381,33 @@ try {
   );
   ok(convertida, 'La espera se convierte en cita y sale de la lista');
 
+  /* 7f. Entre colegas: tarjeta, panel, enlace y solicitud */
+  await page.goto(`${BASE}/barbero/panel`, { waitUntil: 'networkidle' });
+  ok(await visible(page.getByText('JULEX Entre Colegas')), 'El panel enseña la tarjeta Entre Colegas');
+  ok(await visible(page.getByText(/Tienes 10 llaveros esperando/)), 'La tarjeta muestra los llaveros ganados');
+  await page.getByRole('link', { name: /Solicitar mis llaveros/ }).click();
+  await page.waitForURL('**/barbero/entre-colegas?solicitar=1');
+  ok(await visible(page.getByRole('heading', { name: /Los buenos negocios se recomiendan/ })), 'La sección Entre Colegas abre');
+  ok(await visible(page.getByText(/\?ref=JX8K42/)), 'El enlace personal lleva el código');
+  ok(await visible(page.getByRole('button', { name: 'WhatsApp' })), 'Se puede compartir por WhatsApp');
+  ok(await visible(page.getByRole('button', { name: /Copiar enlace/ })), 'Y copiar el enlace');
+  await page.getByRole('button', { name: /Solicitar 10 llaveros/ }).click();
+  ok(await visible(page.getByText(/Pedido creado: 10 llaveros/)), 'La solicitud de recompensa se registra');
+  ok(await visible(page.getByText('Tus pedidos de recompensa')), 'El pedido aparece en la sección');
+
+  /* 7g. El código viaja del enlace al alta */
+  await page.goto(`${BASE}/?ref=JX8K42`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE}/alta`, { waitUntil: 'networkidle' });
+  ok(
+    (await page.locator('input[placeholder="JX8K42"]').first().inputValue()) === 'JX8K42',
+    'El código de la invitación llega al alta',
+  );
+
+  /* 7h. La administración tiene su sección */
+  await page.goto(`${BASE}/admin`, { waitUntil: 'networkidle' });
+  ok(await visible(page.getByText('Recomendaciones y llaveros')), 'El administrador ve Entre colegas');
+  ok(await visible(page.getByText('Configuración')), 'Y puede configurar el programa');
+
   /* 8. PWA */
   const pwa = await page.evaluate(async () => {
     const registros = await navigator.serviceWorker.getRegistrations();

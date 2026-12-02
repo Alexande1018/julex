@@ -20,6 +20,7 @@ import {
   inputClases,
   toast,
 } from '../components/ui';
+import { AdminEntreColegas } from '../components/AdminEntreColegas';
 
 interface LocalAdmin {
   id: string;
@@ -665,6 +666,8 @@ export default function Admin() {
             </ul>
           )}
         </section>
+
+        <AdminEntreColegas />
 
         <div className={cn('mt-8 rounded-[4px] border border-line bg-paper px-4 py-3.5')}>
           <Eyebrow>Límite de privacidad</Eyebrow>

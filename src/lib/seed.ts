@@ -191,6 +191,7 @@ export function buildSeed(): Db {
     proximoPago: null,
     notaCobro: '',
     googleResenaUrl: '',
+    codigoRecomendacion: 'JX8K42',
     altaEn: fecha(-215, 10),
   };
 

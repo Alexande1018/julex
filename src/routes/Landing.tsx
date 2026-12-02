@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, ChevronDown, KeyRound, Nfc, QrCode } from 'lucide-react';
 import { useDb } from '../lib/store';
 import { haySupabase } from '../lib/supabase';
@@ -6,6 +7,7 @@ import { Pill, Wordmark, btnClases } from '../components/ui';
 import { Foto, PieFoto } from '../components/Foto';
 import FondoAmbiental from '../components/FondoAmbiental';
 import { CUOTA_MENSUAL, LLAVEROS_INCLUIDOS } from '../lib/precios';
+import { recordarRef } from '../lib/entreColegas';
 
 const ENTRADAS = [
   { titulo: 'Soy negocio', to: '/barbero/login' },
@@ -55,6 +57,12 @@ const PASOS = [
 ];
 
 export default function Landing() {
+  const [params] = useSearchParams();
+
+  useEffect(() => {
+    recordarRef(params.get('ref'));
+  }, [params]);
+
   const db = useDb();
   const activo = db.llaveros.find((l) => l.estado === 'activo');
   const libre = db.llaveros.find((l) => l.estado === 'sin_asignar');

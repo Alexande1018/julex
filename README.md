@@ -97,9 +97,11 @@ npm run preflight      # proyecto, tablas, funciones y bucket de logos
   existía. Apunta nombre, teléfono, servicio, ventana de fechas y franja; no crea clientes.
 - `0052_series.sql`: `crear_serie()` crea la cita y sus repeticiones cada 1–4 semanas en el mismo
   puesto y con el mismo profesional. Si una fecha está ocupada, la salta y la devuelve en `saltadas`.
-
-Las tres últimas son aditivas. En un proyecto ya en marcha hay que aplicarlas antes de usar la
-edición, la lista de espera pública y las series; el resto de la app sigue funcionando sin ellas.
+- `0053_entre_colegas.sql`: programa **Entre colegas**. Añade el código permanente de cada local,
+  las recomendaciones, sus estados, el historial de movimientos y la configuración del programa.
+  La atribución se hace dentro de `crear_alta_publica()`; el pago lo confirma el webhook de Stripe;
+  la validación se cierra con un barrido diario. Los pedidos reservan bloques de llaveros y los
+  liberan o canjean de forma transaccional.
 
 ### Privacidad del enlace del cliente
 
@@ -149,7 +151,7 @@ npm run test:e2e
 Si tienes `.env.local`, `npm run build` compila en **modo real** y la suite, que da por hechos los
 datos de demostración, no sirve: usa `build:demo`/`preview:demo` para probar.
 
-Setenta y dos comprobaciones sobre los flujos que importan: portada, ruta protegida, acceso, cierre de un
+Ochenta y tres comprobaciones sobre los flujos que importan: portada, ruta protegida, acceso, cierre de un
 servicio (con el contador de visitas), alta de cliente, tarjeta por token, el código enumerable
 rechazado, reserva, editar una cita, series recurrentes, lista de espera pública, el PIN de la tarjeta
 (ponerlo, cerrarla, negarlo, abrirla y quitarlo), salida con
@@ -167,7 +169,7 @@ npm run test:esquema
 
 Levanta un **PostgreSQL 18 real en WASM** (PGlite), crea los roles y los esquemas `auth`/`storage`
 que Supabase ya trae, aplica las migraciones tal cual y comprueba las reglas del negocio:
-279 comprobaciones sobre el alta del local, las sillas, la coherencia de los llaveros, `atender_cola()` en
+298 comprobaciones sobre el alta del local, las sillas, la coherencia de los llaveros, `atender_cola()` en
 transacción, la recompensa que salta exactamente en la meta, el canje que no borra historial, la
 ficha pública, la disponibilidad real (horario, descansos y bloqueos), la reserva sin dobles, la
 cancelación con sus reglas, la baja del cliente, el PIN de la tarjeta (hash, intentos y bloqueo), el
@@ -389,6 +391,34 @@ Los pasos exactos en el panel de Meta: [`docs/whatsapp/meta-pasos.md`](docs/what
 
 Pruebas: `npm run test:whatsapp` (canal), `npm run test:esquema` (SQL real),
 `npm run test` (las tres).
+
+## Entre colegas
+
+El programa de recomendación con recompensa física. No es afiliación económica: no hay comisiones
+ni niveles, solo llaveros para el negocio que recomienda.
+
+- **Código permanente** por local (`barberias.codigo_recomendacion`), con enlace
+  `https://julex.app/?ref=CODIGO`. El código viaja por `localStorage` hasta el alta y también se
+  puede escribir a mano en el formulario.
+- **Atribución única**: `crear_alta_publica()` registra la recomendación dentro de la misma
+  transacción. Un negocio invitado no puede tener dos recomendadores. Un código inválido no bloquea
+  el alta; simplemente no atribuye. Se rechazan el autorrecomendación por teléfono/correo y los
+  códigos manipulados.
+- **Premio condicionado**: el bloque de llaveros se congela al crear la recomendación (5 por
+  defecto). El webhook de Stripe confirma el primer pago; la recompensa pasa a validación y solo se
+  hace disponible cuando vence el plazo y la suscripción del invitado sigue activa.
+- **Canje sin doble gasto**: cada recompensa es un bloque. Al pedir llaveros se reserva con
+  `FOR UPDATE`; cancelar el pedido lo libera; enviarlo lo canjea. El pedido puede combinar bloques
+  gratis con llaveros de pago (2 € cada uno).
+- **Panel del propietario** en `/barbero/entre-colegas`: enlace, código, WhatsApp, compartir nativo,
+  estados explicados sin datos privados y solicitud de llaveros.
+- **Administración**: activar o pausar el programa, llaveros por recomendación, días de validación,
+  coste estimado, invalidar con motivo, ajustes manuales auditados, pedidos y movimientos.
+- **Métricas**: conversión, llaveros generados/entregados, coste estimado, MRR estimado de los
+  locales recomendados, retención y porcentaje de locales que recomiendan.
+
+Los precios, el alta, la cuota y el Escaparate no cambian. La migración `0053` y el webhook
+`stripe-webhook` (versión con los eventos de recomendación) son las piezas nuevas de servidor.
 
 ## Tipo de negocio
 

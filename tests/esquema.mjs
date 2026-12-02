@@ -2166,6 +2166,303 @@ async function main() {
   await db.exec(`reset role`);
   ok(telefonoMalo, 'pedir_espera() rechaza un teléfono que no son 9 cifras');
 
+  /* ------------------------------------------------------------------ */
+  /* ENTRE COLEGAS                                                      */
+  /* ------------------------------------------------------------------ */
+
+  await db.query(`select set_config('test.uid', $1, false)`, [dueno]);
+  await db.query(`insert into admins (user_id) values ($1) on conflict do nothing`, [dueno]);
+  await db.query(
+    `update barberias set telefono_contacto = '600123123', correo_legal = 'paco@test.local'
+      where id = $1`,
+    [barberiaId],
+  );
+
+  const codigoRef = (
+    await db.query(`select codigo_recomendacion from barberias where id = $1`, [barberiaId])
+  ).rows[0].codigo_recomendacion;
+  ok(/^[A-Z2-9]{6}$/.test(codigoRef ?? ''), 'Cada local tiene un código permanente', codigoRef);
+
+  async function altaConRef(nombre, slug, email, telefono, ref) {
+    const r = await db.query(
+      `select crear_alta_publica(
+         $1, $2, $3, 'password123', 'barberia', '', '', 'Calle Prueba 1',
+         '28001', 'Madrid', 'Madrid', $4, 10, $5
+       ) as r`,
+      [nombre, slug, email, telefono, ref],
+    );
+    return r.rows[0].r;
+  }
+
+  const altaA = await altaConRef(
+    'Colega Uno', 'colega-uno', 'colega1@test.local', '611000001', codigoRef,
+  );
+  const refA = (
+    await db.query(
+      `select * from entre_colegas_recomendaciones where recomendado_id = $1`,
+      [altaA.barberia_id],
+    )
+  ).rows[0];
+  ok(
+    altaA.recomendacion === true &&
+      refA?.recomendador_id === barberiaId &&
+      refA?.estado === 'pendiente' &&
+      refA?.llaveros === 5,
+    'El alta con enlace crea la recomendación pendiente',
+    JSON.stringify({ altaA, ref: refA?.estado }),
+  );
+
+  const altaSelf = await altaConRef(
+    'Mismo Telefono', 'mismo-telefono', 'mismo@test.local', '600123123', codigoRef,
+  );
+  const refSelf = (
+    await db.query(
+      `select count(*)::int as n from entre_colegas_recomendaciones
+        where recomendado_id = $1`,
+      [altaSelf.barberia_id],
+    )
+  ).rows[0].n;
+  ok(refSelf === 0, 'El autorrecomendación por teléfono no genera premio');
+
+  const altaMala = await altaConRef(
+    'Codigo Malo', 'codigo-malo', 'malo@test.local', '611000003', 'ZZZZZZ',
+  );
+  const refMala = (
+    await db.query(
+      `select count(*)::int as n from entre_colegas_recomendaciones
+        where recomendado_id = $1`,
+      [altaMala.barberia_id],
+    )
+  ).rows[0].n;
+  ok(refMala === 0 && altaMala.barberia_id, 'Un código inválido no bloquea el alta ni atribuye');
+
+  /* El pago se confirma desde el webhook (servicio), no desde el navegador */
+  await db.query(`update barberias set estado_cobro = 'al_dia' where id = $1`, [altaA.barberia_id]);
+  await db.query(
+    `insert into suscripciones (barberia_id, estado) values ($1, 'activa')
+     on conflict (barberia_id) do update set estado = 'activa'`,
+    [altaA.barberia_id],
+  );
+  await db.query(`select entre_colegas_pago_confirmado($1)`, [altaA.barberia_id]);
+  const refAPago = (
+    await db.query(
+      `select estado, disponible_en, pago_confirmado_en
+         from entre_colegas_recomendaciones where recomendado_id = $1`,
+      [altaA.barberia_id],
+    )
+  ).rows[0];
+  ok(
+    refAPago?.estado === 'en_validacion' && refAPago?.pago_confirmado_en && refAPago?.disponible_en,
+    'El primer pago pasa la recomendación a validación',
+    JSON.stringify(refAPago),
+  );
+
+  await db.query(
+    `update entre_colegas_recomendaciones
+        set disponible_en = now() - interval '1 day'
+      where recomendado_id = $1`,
+    [altaA.barberia_id],
+  );
+  await db.query(`select entre_colegas_madurar()`);
+  const refADisp = (
+    await db.query(
+      `select estado from entre_colegas_recomendaciones where recomendado_id = $1`,
+      [altaA.barberia_id],
+    )
+  ).rows[0];
+  ok(refADisp?.estado === 'disponible', 'Al vencer la validación la recompensa está disponible');
+
+  /* Segundo colega: acumula */
+  const altaB = await altaConRef(
+    'Colega Dos', 'colega-dos', 'colega2@test.local', '611000002', codigoRef,
+  );
+  await db.query(`update barberias set estado_cobro = 'al_dia' where id = $1`, [altaB.barberia_id]);
+  await db.query(
+    `insert into suscripciones (barberia_id, estado) values ($1, 'activa')
+     on conflict (barberia_id) do update set estado = 'activa'`,
+    [altaB.barberia_id],
+  );
+  await db.query(`select entre_colegas_pago_confirmado($1)`, [altaB.barberia_id]);
+  await db.query(
+    `update entre_colegas_recomendaciones
+        set disponible_en = now() - interval '1 day'
+      where recomendado_id = $1`,
+    [altaB.barberia_id],
+  );
+  await db.query(`select entre_colegas_madurar()`);
+
+  const panelColegas = (
+    await db.query(`select entre_colegas_panel() as p`)
+  ).rows[0].p;
+  ok(
+    panelColegas?.resumen?.disponibles === 10 && panelColegas?.resumen?.incorporados === 2,
+    'El panel acumula dos recompensas',
+    JSON.stringify(panelColegas?.resumen),
+  );
+
+  /* Canje parcial: 5 de 10 */
+  const pedidoParcial = (
+    await db.query(`select entre_colegas_solicitar(5, 5) as r`)
+  ).rows[0].r;
+  const trasParcial = (
+    await db.query(
+      `select estado, count(*)::int as n from entre_colegas_recomendaciones
+        where recomendador_id = $1 group by estado`,
+      [barberiaId],
+    )
+  ).rows;
+  const porEstado = Object.fromEntries(trasParcial.map((x) => [x.estado, x.n]));
+  ok(
+    pedidoParcial?.cantidad === 10 &&
+      pedidoParcial?.recompensa === 5 &&
+      pedidoParcial?.pagados === 5 &&
+      Number(pedidoParcial?.importe_material) === 10 &&
+      porEstado.disponible === 1 &&
+      porEstado.reservada === 1,
+    'El canje parcial reserva un bloque y combina 5 de pago',
+    JSON.stringify({ pedidoParcial, porEstado }),
+  );
+
+  const pedidoDb = (
+    await db.query(
+      `select cantidad, llaveros_recompensa, llaveros_pagados, importe_material, entre_colegas
+         from pedidos_llavero where id = $1`,
+      [pedidoParcial.pedido_id],
+    )
+  ).rows[0];
+  ok(
+    pedidoDb.cantidad === 10 && pedidoDb.llaveros_pagados === 5 &&
+      Number(pedidoDb.importe_material) === 10 && pedidoDb.entre_colegas === true,
+    'El pedido guarda recompensa y material pagado por separado',
+  );
+
+  /* Cancelar el pedido libera la reserva */
+  await db.query(`select mover_pedido($1, 'cancelado')`, [pedidoParcial.pedido_id]);
+  const trasCancelarPedido = (
+    await db.query(
+      `select count(*)::int as n from entre_colegas_recomendaciones
+        where recomendador_id = $1 and estado = 'disponible'`,
+      [barberiaId],
+    )
+  ).rows[0].n;
+  ok(trasCancelarPedido === 2, 'Cancelar el pedido devuelve los llaveros al saldo');
+
+  /* Canje completo y confirmación: los bloques quedan canjeados */
+  const pedidoTotal = (
+    await db.query(`select entre_colegas_solicitar(10, 0) as r`)
+  ).rows[0].r;
+  await db.query(`select mover_pedido($1, 'enviado')`, [pedidoTotal.pedido_id]);
+  const trasEnviarColegas = (
+    await db.query(
+      `select count(*)::int as n from entre_colegas_recomendaciones
+        where recomendador_id = $1 and estado = 'canjeada'`,
+      [barberiaId],
+    )
+  ).rows[0].n;
+  ok(trasEnviarColegas === 2, 'Enviar el pedido canjea los bloques reservados');
+
+  let sinSaldo = false;
+  try {
+    await db.query(`select entre_colegas_solicitar(5, 0)`);
+  } catch {
+    sinSaldo = true;
+  }
+  ok(sinSaldo, 'No se puede canjear dos veces el mismo saldo');
+
+  let duplicada = false;
+  try {
+    await db.query(
+      `insert into entre_colegas_recomendaciones
+         (recomendador_id, recomendado_id, recomendado_nombre, estado, llaveros)
+       values ($1, $2, 'Duplicada', 'pendiente', 5)`,
+      [barberiaId, altaA.barberia_id],
+    );
+  } catch {
+    duplicada = true;
+  }
+  ok(duplicada, 'Un establecimiento invitado no puede tener dos recomendadores');
+
+  /* La configuración nueva solo afecta a recomendaciones nuevas */
+  await db.query(`select entre_colegas_guardar_config(true, 7, 0, 2)`);
+  const altaC = await altaConRef(
+    'Colega Tres', 'colega-tres', 'colega3@test.local', '611000003', codigoRef,
+  );
+  const refC = (
+    await db.query(
+      `select llaveros, dias_validacion from entre_colegas_recomendaciones
+        where recomendado_id = $1`,
+      [altaC.barberia_id],
+    )
+  ).rows[0];
+  const viejas = (
+    await db.query(
+      `select distinct llaveros from entre_colegas_recomendaciones
+        where recomendado_id in ($1, $2) order by llaveros`,
+      [altaA.barberia_id, altaB.barberia_id],
+    )
+  ).rows.map((x) => x.llaveros);
+  ok(
+    refC?.llaveros === 7 && refC?.dias_validacion === 0 && viejas.join(',') === '5',
+    'La configuración nueva no cambia los premios ya creados',
+    JSON.stringify({ refC, viejas }),
+  );
+
+  /* Ajuste manual y métricas de administración */
+  await db.query(`select entre_colegas_ajuste($1, 5, 'Compensación de prueba')`, [barberiaId]);
+  const adminData = (
+    await db.query(`select entre_colegas_admin() as a`)
+  ).rows[0].a;
+  ok(
+    adminData?.config?.llaveros_por_recomendacion === 7 &&
+      adminData?.metricas?.total >= 3 &&
+      adminData?.metricas?.llaveros_generados >= 10 &&
+      Number(adminData?.metricas?.coste_estimado) > 0,
+    'La administración ve configuración, métricas y coste estimado',
+    JSON.stringify(adminData?.metricas).slice(0, 220),
+  );
+  ok(
+    Array.isArray(adminData?.recomendaciones) && adminData.recomendaciones.length >= 3 &&
+      Array.isArray(adminData?.movimientos) && adminData.movimientos.length > 0,
+    'La administración tiene historial de recomendaciones y movimientos',
+  );
+
+  /* Invalidar una recomendación pendiente con motivo */
+  const altaD = await altaConRef(
+    'Colega Cuatro', 'colega-cuatro', 'colega4@test.local', '611000004', codigoRef,
+  );
+  await db.query(`select entre_colegas_invalidar($1, 'Prueba de incidencia')`, [
+    (
+      await db.query(
+        `select id from entre_colegas_recomendaciones where recomendado_id = $1`,
+        [altaD.barberia_id],
+      )
+    ).rows[0].id,
+  ]);
+  const invalida = (
+    await db.query(
+      `select estado, motivo from entre_colegas_recomendaciones where recomendado_id = $1`,
+      [altaD.barberia_id],
+    )
+  ).rows[0];
+  ok(
+    invalida?.estado === 'invalidada' && invalida?.motivo === 'Prueba de incidencia',
+    'El administrador invalida con motivo y queda registrado',
+  );
+
+  /* RLS: un anónimo no ve recomendaciones */
+  await db.exec(`set role anon`);
+  let anonVe = null;
+  try {
+    anonVe = Number(
+      (await db.query(`select count(*)::int as n from entre_colegas_recomendaciones`)).rows[0].n,
+    );
+  } catch {
+    anonVe = 0;
+  }
+  await db.exec(`reset role`);
+  ok(anonVe === 0, 'Las recomendaciones no se exponen a un anónimo');
+
+  await db.query(`delete from admins where user_id = $1`, [dueno]);
   await db.close();
 }
 

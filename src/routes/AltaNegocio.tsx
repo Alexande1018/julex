@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { Btn, Eyebrow, Field, Rule, Wordmark, cn, inputClases, toast } from '../components/ui';
 import { TIPOS, vocabulario } from '../lib/vocabulario';
@@ -7,6 +7,7 @@ import type { TipoNegocio } from '../lib/types';
 import { haySupabase, supabase } from '../lib/supabase';
 import { fmtEuros, slugDe } from '../lib/format';
 import { CUOTA_MENSUAL, IVA, LLAVEROS_INCLUIDOS, MINIMO_PEDIDO, PRECIO_LLAVERO } from '../lib/precios';
+import { leerRef, olvidarRef, recordarRef } from '../lib/entreColegas';
 
 const PROVINCIAS = [
   'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz', 'Barcelona', 'Burgos', 'Cáceres',
@@ -23,6 +24,8 @@ const PROVINCIAS = [
  * y paga el alta. Los llaveros se preparan y se envían desde el panel.
  */
 export default function AltaNegocio() {
+  const [params] = useSearchParams();
+  const [ref, setRef] = useState(() => leerRef());
   const [form, setForm] = useState({
     nombre: '',
     tipo: 'barberia' as TipoNegocio,
@@ -45,6 +48,14 @@ export default function AltaNegocio() {
   });
   const [acepta, setAcepta] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    const deUrl = params.get('ref');
+    if (deUrl) {
+      recordarRef(deUrl);
+      setRef(leerRef());
+    }
+  }, [params]);
 
   const v = vocabulario(form.tipo);
   const total = LLAVEROS_INCLUIDOS + form.extras;
@@ -88,6 +99,7 @@ export default function AltaNegocio() {
         p_provincia: form.provincia,
         p_telefono: form.telefono.trim(),
         p_llaveros: total,
+        p_ref: ref.trim() || null,
       });
 
       if (error) {
@@ -106,7 +118,15 @@ export default function AltaNegocio() {
         return;
       }
 
-      const alta = data as { email: string; barberia_id: string };
+      const alta = data as { email: string; barberia_id: string; recomendacion?: boolean };
+      if (alta.recomendacion) {
+        try {
+          sessionStorage.setItem('julex.colegas.bienvenida', '1');
+        } catch {
+          /* sin almacenamiento */
+        }
+      }
+      olvidarRef();
       const { error: entra } = await supabase.auth.signInWithPassword({
         email: alta.email,
         password: form.password,
@@ -381,6 +401,25 @@ export default function AltaNegocio() {
               placeholder="https://g.page/r/…/review"
             />
           </Field>
+
+          <div className="rounded-[3px] border border-line bg-paper px-3.5 py-3">
+            <Field label="Código de invitación" hint="opcional">
+              <input
+                value={ref}
+                onChange={(e) =>
+                  setRef(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8))
+                }
+                className={inputClases}
+                placeholder="JX8K42"
+                autoComplete="off"
+                spellCheck={false}
+              />
+            </Field>
+            <p className="mt-1.5 text-[10.5px] leading-relaxed text-faint">
+              Si vienes de un colega, su código está aquí. Los buenos negocios se recomiendan entre
+              colegas.
+            </p>
+          </div>
 
           <Rule className="my-2" />
 
