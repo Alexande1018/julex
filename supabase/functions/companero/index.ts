@@ -183,6 +183,7 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: 'cuerpo' } as never, 400);
   }
+  const pantalla = String(cuerpo.pantalla ?? '').slice(0, 120);
 
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
   if (!token) return json({ error: 'sin_sesion' } as never, 401);
@@ -216,7 +217,13 @@ Deno.serve(async (req) => {
     /* sin límite disponible */
   }
 
-  const { data: ficha, error: errorFicha } = await anon.rpc('companero_perfil');
+  // El perfil se resuelve según el área desde la que se usa el compañero.
+  // Solo un administrador real puede entrar en el modo admin; el SQL valida
+  // ese permiso y, en rutas locales, devuelve el perfil del negocio vinculado.
+  const contextoPerfil = pantalla.startsWith('/admin') ? 'admin' : 'local';
+  const { data: ficha, error: errorFicha } = await anon.rpc('companero_perfil', {
+    p_context: contextoPerfil,
+  });
   if (errorFicha) {
     console.error('companero_perfil', errorFicha);
     return json({ error: 'perfil' } as never, 500);
@@ -231,7 +238,6 @@ Deno.serve(async (req) => {
   }
 
   const perfil = perfilNormalizado(ficha as FichaPerfil);
-  const pantalla = String(cuerpo.pantalla ?? '').slice(0, 120);
 
   /* ------------------------------------------------------------------ */
   /* Confirmar una propuesta                                             */
