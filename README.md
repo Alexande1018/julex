@@ -169,7 +169,7 @@ npm run test:esquema
 
 Levanta un **PostgreSQL 18 real en WASM** (PGlite), crea los roles y los esquemas `auth`/`storage`
 que Supabase ya trae, aplica las migraciones tal cual y comprueba las reglas del negocio:
-298 comprobaciones sobre el alta del local, las sillas, la coherencia de los llaveros, `atender_cola()` en
+299 comprobaciones sobre el alta del local, las sillas, la coherencia de los llaveros, `atender_cola()` en
 transacción, la recompensa que salta exactamente en la meta, el canje que no borra historial, la
 ficha pública, la disponibilidad real (horario, descansos y bloqueos), la reserva sin dobles, la
 cancelación con sus reglas, la baja del cliente, el PIN de la tarjeta (hash, intentos y bloqueo), el

@@ -10713,6 +10713,54 @@ begin
 end;
 $$;
 
+
+create or replace function public.entre_colegas_aprobar(p_recomendacion uuid)
+returns boolean language plpgsql security definer
+set search_path = public, pg_temp as $$
+declare
+  v_r public.entre_colegas_recomendaciones%rowtype;
+begin
+  if not public.soy_admin() then raise exception 'solo_admin'; end if;
+
+  select * into v_r from public.entre_colegas_recomendaciones
+   where id = p_recomendacion for update;
+  if not found then raise exception 'recomendacion_no_encontrada'; end if;
+
+  if v_r.estado in ('pago_confirmado', 'en_validacion') then
+    update public.entre_colegas_recomendaciones
+       set estado = 'disponible',
+           disponible_en = coalesce(disponible_en, now()),
+           revisar = false,
+           revisar_motivo = ''
+     where id = p_recomendacion;
+
+    insert into public.entre_colegas_movimientos
+      (barberia_id, recomendacion_id, tipo, cantidad, nota, actor)
+    values
+      (v_r.recomendador_id, v_r.id, 'disponible', v_r.llaveros,
+       'Aprobada manualmente tras revisión', auth.uid());
+  elsif v_r.estado in ('disponible', 'reservada') then
+    update public.entre_colegas_recomendaciones
+       set revisar = false,
+           revisar_motivo = ''
+     where id = p_recomendacion;
+  else
+    raise exception 'estado_no_aprobable';
+  end if;
+
+  insert into public.admin_auditoria (actor, accion, objetivo, detalle)
+  values (
+    auth.uid(), 'entre_colegas_aprobar', p_recomendacion::text,
+    jsonb_build_object('estado', v_r.estado, 'llaveros', v_r.llaveros)
+  );
+
+  return true;
+end;
+$$;
+
+revoke all on function public.entre_colegas_aprobar(uuid) from public, anon;
+grant execute on function public.entre_colegas_aprobar(uuid) to authenticated;
+
 revoke all on function public.entre_colegas_invalidar(uuid, text) from public, anon;
 grant execute on function public.entre_colegas_invalidar(uuid, text) to authenticated;
 

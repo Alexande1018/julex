@@ -3,6 +3,7 @@ import { AlertTriangle, Gift, RefreshCw, UserPlus } from 'lucide-react';
 import { fmtEuros } from '../lib/format';
 import {
   ajustarLlaveros,
+  aprobarRecomendacion,
   cargarAdminEntreColegas,
   guardarConfigEntreColegas,
   invalidarRecomendacion,
@@ -330,6 +331,23 @@ export function AdminEntreColegas() {
                         </div>
                         <div className="flex shrink-0 items-center gap-2">
                           <Pill tono={e.tono}>{e.etiqueta}</Pill>
+                          {r.revisar && r.estado !== 'invalidada' && (
+                            <button
+                              onClick={() => {
+                                void aprobarRecomendacion(r.id)
+                                  .then(async () => {
+                                    toast('Recomendación aprobada', 'ok');
+                                    await cargar();
+                                  })
+                                  .catch((e) =>
+                                    toast(e instanceof Error ? e.message : 'No se pudo aprobar', 'aviso'),
+                                  );
+                              }}
+                              className="text-[10px] font-semibold uppercase tracking-[0.06em] text-olive underline decoration-line underline-offset-4"
+                            >
+                              Aprobar
+                            </button>
+                          )}
                           {!bloqueada && r.estado !== 'invalidada' && (
                             <button
                               onClick={() => {

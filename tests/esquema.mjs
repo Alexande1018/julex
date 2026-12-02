@@ -2449,6 +2449,36 @@ async function main() {
     'El administrador invalida con motivo y queda registrado',
   );
 
+  /* Aprobar una incidencia revisada */
+  const altaE = await altaConRef(
+    'Colega Cinco', 'colega-cinco', 'colega5@test.local', '611000005', codigoRef,
+  );
+  const refEId = (
+    await db.query(
+      `select id from entre_colegas_recomendaciones where recomendado_id = $1`,
+      [altaE.barberia_id],
+    )
+  ).rows[0].id;
+  await db.query(
+    `update entre_colegas_recomendaciones
+        set estado = 'en_validacion', pago_confirmado_en = now(),
+            disponible_en = now() + interval '20 days',
+            revisar = true, revisar_motivo = 'Prueba de revisión'
+      where id = $1`,
+    [refEId],
+  );
+  await db.query(`select entre_colegas_aprobar($1)`, [refEId]);
+  const aprobada = (
+    await db.query(
+      `select estado, revisar from entre_colegas_recomendaciones where id = $1`,
+      [refEId],
+    )
+  ).rows[0];
+  ok(
+    aprobada?.estado === 'disponible' && aprobada?.revisar === false,
+    'El administrador aprueba una incidencia y la recompensa queda disponible',
+  );
+
   /* RLS: un anónimo no ve recomendaciones */
   await db.exec(`set role anon`);
   let anonVe = null;

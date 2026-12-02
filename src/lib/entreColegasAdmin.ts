@@ -221,6 +221,19 @@ export async function invalidarRecomendacion(id: string, motivo: string): Promis
   if (error) throw new Error(error.message);
 }
 
+export async function aprobarRecomendacion(id: string): Promise<void> {
+  if (!haySupabase || !supabase) {
+    const r = demo.recomendaciones.find((x) => x.id === id);
+    if (r && (r.estado === 'en_validacion' || r.estado === 'pago_confirmado')) {
+      r.estado = 'disponible';
+      r.revisar = false;
+    }
+    return;
+  }
+  const { error } = await supabase.rpc('entre_colegas_aprobar', { p_recomendacion: id });
+  if (error) throw new Error(error.message);
+}
+
 export async function ajustarLlaveros(
   barberiaId: string,
   llaveros: number,
