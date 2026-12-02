@@ -2407,6 +2407,20 @@ async function main() {
     JSON.stringify({ refC, viejas }),
   );
 
+  /* El programa se puede apagar desde administración */
+  await db.query(`select entre_colegas_guardar_config(false, 7, 0, 2)`);
+  const altaApagada = await altaConRef(
+    'Colega Apagado', 'colega-apagado', 'colega6@test.local', '611000006', codigoRef,
+  );
+  const apagada = (
+    await db.query(
+      `select count(*)::int as n from entre_colegas_recomendaciones where recomendado_id = $1`,
+      [altaApagada.barberia_id],
+    )
+  ).rows[0].n;
+  ok(apagada === 0, 'Con el programa en pausa no se atribuyen recomendaciones');
+  await db.query(`select entre_colegas_guardar_config(true, 7, 0, 2)`);
+
   /* Ajuste manual y métricas de administración */
   await db.query(`select entre_colegas_ajuste($1, 5, 'Compensación de prueba')`, [barberiaId]);
   const adminData = (

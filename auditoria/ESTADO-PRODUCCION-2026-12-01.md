@@ -83,7 +83,7 @@ eventos de cancelación/reembolso; app desplegada desde `97d9511` (con la correc
   `crear_alta_publica()`. Un negocio invitado solo puede tener un recomendador.
 - Las recompensas se reservan con bloqueo de fila, se liberan al cancelar el
   pedido y se canjean al marcarlo enviado. No se descuentan al crear el pedido.
-- Pruebas: 299 de esquema, 88 de WhatsApp, 38 del asistente y 83 de flujos en
+- Pruebas: 300 de esquema, 88 de WhatsApp, 38 del asistente y 83 de flujos en
   Chrome; typecheck y build limpios. CI run 62 en `success`.
 - Pendiente de comprobar con una cuenta real de propietario: el panel y el
   canje visual. El flujo de datos y las RPC están probados contra Postgres.
