@@ -416,6 +416,7 @@ export default function Cita() {
               pin={pin}
               nombreCliente={destino.cliente}
               nombreLocal={barberia.nombre}
+              tipo={barberia.tipo}
             />
             <p className="mt-7 text-[9.5px] font-bold uppercase tracking-[0.18em] text-faint">
               O elígelo tú: servicio, día y hora

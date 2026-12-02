@@ -19,7 +19,7 @@ Se ha construido sobre lo que ya existía, no al margen:
 - **Confirmación en dos pasos**: el modelo propone; el usuario pulsa; el servidor ejecuta. Sin botón no hay cambio.
 - **Migración `0054_companero.sql`** con conversaciones, propuestas, auditoría, funciones agregadas, RLS y ejecución idempotente.
 - **Edge Function `companero`** con JWT del usuario, contexto por local, prompt construido con datos y bucle de herramientas.
-- **Interfaz dentro de la app**: burbuja en todas las pantallas del local, panel conversacional, botones reales, tarjetas de confirmación y continuidad entre pantallas.
+- **Interfaz dentro de la app**: burbuja en todas las pantallas del local, panel conversacional, botones reales, tarjetas de confirmación y continuidad entre pantallas. La mascota cambia con el oficio del local.
 - **Administración**: variante del compañero en `/admin` y `/admin/local/:id`, de solo lectura sobre locales/cobros.
 - **Pruebas**: 174 comprobaciones unitarias, 327 de esquema en PostgreSQL real, 28 E2E del compañero y las 83 E2E preexistentes, todas en verde.
 
@@ -310,6 +310,7 @@ La tabla `companero_accion` es además el registro de auditoría: quién, qué, 
 
 - Se mantiene el chat existente en la tarjeta.
 - Se añaden accesos directos: «Pedir cita», «Mi próxima cita», «Mis sellos».
+- La cabecera usa la mascota del oficio (`MascotaCompanero`) en lugar de una inicial.
 
 ### 4.7. Navegación con filtros reales
 

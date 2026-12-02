@@ -368,7 +368,9 @@ Pruebas: `npm run test:asistente` (38 comprobaciones del motor, sin Deno ni clav
 
 La app entera se puede usar conversando. El **Compañero** es una burbuja que aparece en cualquier
 pantalla del local (y en la consola de administración). No es un chatbot con respuestas escritas: es
-una capa sobre las mismas funciones y los mismos permisos de JULEX.
+una capa sobre las mismas funciones y los mismos permisos de JULEX. Su cara cambia con el oficio:
+maquinilla, tijeras, esmalte, máquina de tatuaje, crema, cera, perro, loto, coche, engranaje o
+destello, siempre con ojos y en la paleta de la app.
 
 - **Qué sabe.** Un catálogo central (`supabase/functions/companero/catalogo.ts`) con cada función
   real: para qué sirve, cómo se usa, dónde está, requisitos, ventajas, problemas habituales y si va

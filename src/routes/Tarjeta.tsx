@@ -332,6 +332,7 @@ export default function Tarjeta() {
             pin={pin}
             nombreCliente={cliente.nombre}
             nombreLocal={barberia.nombre}
+            tipo={barberia.tipo}
           />
         )}
 

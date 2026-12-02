@@ -120,7 +120,7 @@ try {
   /* 5. La tarjeta del cliente conserva su asistente y sus accesos. */
   await page.goto(`${BASE}/c/c4k9m2x7pq`, { waitUntil: 'networkidle' });
   ok(await visible(page.getByRole('region', { name: 'Asistente del local' })), 'La tarjeta del cliente mantiene su asistente');
-  ok(await visible(page.getByRole('link', { name: 'Pedir cita' })), 'Y ofrece pedir cita sin hablar');
+  ok(await visible(page.getByRole('button', { name: 'Pedir cita' })), 'Y ofrece pedir cita desde el chat');
 
   /* 6. El mismo Compañero, con perfil de empleado. */
   const contexto2 = await browser.newContext({ viewport: { width: 390, height: 844 } });

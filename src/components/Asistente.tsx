@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { primerNombre } from '../lib/format';
+import type { TipoNegocio } from '../lib/types';
+import { MascotaCompanero } from './MascotaCompanero';
 import {
   estadoAsistente,
   hablar,
@@ -15,6 +16,8 @@ interface Props {
   pin: string | null;
   nombreCliente: string;
   nombreLocal: string;
+  /** Oficio del local: cambia la cara del asistente. */
+  tipo?: TipoNegocio;
 }
 
 interface Burbuja {
@@ -22,13 +25,7 @@ interface Burbuja {
   texto: string;
 }
 
-const ATAJOS = [
-  { etiqueta: 'Pedir cita', mensaje: 'Quiero pedir una cita.' },
-  { etiqueta: 'Cómo lo quiero', mensaje: 'Te cuento cómo quiero el corte.' },
-  { etiqueta: 'Mis sellos', mensaje: '¿Cuántos sellos me faltan para el premio?' },
-];
-
-export function Asistente({ token, pin, nombreCliente, nombreLocal }: Props) {
+export function Asistente({ token, pin, nombreCliente, nombreLocal, tipo = 'otro' }: Props) {
   const [estado, setEstado] = useState<EstadoAsistente | null>(null);
   const [abierto, setAbierto] = useState(false);
   const [burbujas, setBurbujas] = useState<Burbuja[]>([]);
@@ -61,7 +58,6 @@ export function Asistente({ token, pin, nombreCliente, nombreLocal }: Props) {
   if (!estado || !abierto) return null;
 
   const nombreAsistente = estado.nombre ?? 'Asistente virtual';
-  const inicial = (estado.nombre ?? 'A').charAt(0).toUpperCase();
   const saludo = `Hola, ${primerNombre(nombreCliente)}. ¿En qué puedo ayudarte hoy?`;
 
   const cerrar = () => {
@@ -99,9 +95,7 @@ export function Asistente({ token, pin, nombreCliente, nombreLocal }: Props) {
       <div className="overflow-hidden rounded-[10px] border border-line bg-paper shadow-[0_14px_34px_-26px_rgba(26,27,23,0.55)]">
         {/* Cabecera */}
         <div className="flex items-center gap-2.5 border-b border-line bg-paper-2 px-3.5 py-2.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--brand)] text-[12px] font-semibold text-ivory">
-            {inicial}
-          </span>
+          <MascotaCompanero tipo={tipo} size={32} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[12.5px] font-semibold leading-tight text-ink">{nombreAsistente}</p>
             <p className="text-[10px] leading-tight text-faint">en línea</p>
@@ -145,29 +139,14 @@ export function Asistente({ token, pin, nombreCliente, nombreLocal }: Props) {
           <div ref={fin} />
         </div>
 
-        {/* Atajos, solo al empezar */}
-        {burbujas.length === 0 && (
-          <div className="flex flex-wrap gap-1.5 border-t border-line bg-paper px-3 pt-2.5">
-            {ATAJOS.map((a) => (
-              <button
-                key={a.etiqueta}
-                onClick={() => void enviar(a.mensaje)}
-                className="rounded-full border border-line px-2.5 py-1 text-[11px] font-medium text-ink-soft transition-colors hover:border-ink/30 hover:text-ink"
-              >
-                {a.etiqueta}
-              </button>
-            ))}
-          </div>
-        )}
-
         {/* Accesos rápidos: siguen funcionando aunque el chat no entienda algo */}
         <div className="flex flex-wrap gap-1.5 border-t border-line bg-paper px-3 pt-2.5">
-          <Link
-            to={`/c/${token}/cita`}
+          <button
+            onClick={() => void enviar('Quiero pedir una cita.')}
             className="rounded-full border border-line px-2.5 py-1 text-[11px] font-medium text-ink-soft transition-colors hover:border-ink/30 hover:text-ink"
           >
             Pedir cita
-          </Link>
+          </button>
           <button
             onClick={() => void enviar('¿Cuál es mi próxima cita?')}
             className="rounded-full border border-line px-2.5 py-1 text-[11px] font-medium text-ink-soft transition-colors hover:border-ink/30 hover:text-ink"

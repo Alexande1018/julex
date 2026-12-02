@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowUp, Check, Loader2, Sparkles, X } from 'lucide-react';
+import { ArrowUp, Check, Loader2, X } from 'lucide-react';
 import { useDb } from '../lib/store';
 import { barberiaActiva } from '../lib/derive';
 import { primerNombre } from '../lib/format';
 import { hablarCompanero, confirmarCompanero, type AccionUI } from '../lib/companeroCliente';
 import { cn } from './ui';
+import { MascotaCompanero } from './MascotaCompanero';
 
 interface Burbuja {
   id: string;
@@ -184,8 +185,6 @@ export function Compañero() {
     }
   };
 
-  const inicial = primerNombre(yo?.nombre ?? '') || 'C';
-
   return (
     <>
       {!abierto && (
@@ -194,7 +193,7 @@ export function Compañero() {
           aria-label="Abrir el Compañero JULEX"
           className="fixed bottom-[76px] right-4 z-50 inline-flex items-center gap-2 rounded-full border border-ink/10 bg-ink px-4 py-3 text-[11px] font-bold uppercase tracking-[0.12em] text-ivory shadow-[0_16px_40px_-16px_rgba(26,27,23,0.55)] transition-transform hover:-translate-y-0.5 lg:bottom-6 lg:right-6"
         >
-          <Sparkles size={14} strokeWidth={2} />
+          <MascotaCompanero tipo={barberia.tipo} size={22} />
           Compañero
         </button>
       )}
@@ -205,9 +204,7 @@ export function Compañero() {
           className="fixed inset-x-3 bottom-[74px] z-50 flex max-h-[78dvh] flex-col overflow-hidden rounded-[12px] border border-line bg-paper shadow-[0_24px_70px_-24px_rgba(26,27,23,0.6)] sm:inset-x-auto sm:right-6 sm:w-[390px] lg:bottom-6"
         >
           <header className="flex items-center gap-2.5 border-b border-line bg-paper-2 px-3.5 py-3">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[var(--brand)] text-ivory">
-              <Sparkles size={14} />
-            </span>
+            <MascotaCompanero tipo={barberia.tipo} size={32} />
             <div className="min-w-0 flex-1">
               <p className="truncate text-[12.5px] font-semibold leading-tight text-ink">
                 Compañero JULEX
