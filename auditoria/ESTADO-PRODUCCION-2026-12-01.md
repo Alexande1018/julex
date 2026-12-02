@@ -70,4 +70,24 @@ siguen abiertos: esta actualización no los toca.
 
 ---
 
+## Actualización · 2 de diciembre, 10:15
+
+Se despliega **Entre colegas**. Migración `0053_entre_colegas` aplicada en el
+proyecto real; `stripe-webhook` versión 28 con la confirmación de pago y los
+eventos de cancelación/reembolso; app desplegada desde `4fa44e8`.
+
+- Prueba real de atribución: un alta con `p_ref=2Y8RHT` creó la recomendación
+  pendiente de 5 llaveros para Barbería Pablo. El local y el usuario de prueba
+  se borraron después; no queda ningún dato de prueba.
+- El código de cada local es permanente y la atribución se hace dentro de
+  `crear_alta_publica()`. Un negocio invitado solo puede tener un recomendador.
+- Las recompensas se reservan con bloqueo de fila, se liberan al cancelar el
+  pedido y se canjean al marcarlo enviado. No se descuentan al crear el pedido.
+- Pruebas: 299 de esquema, 88 de WhatsApp, 38 del asistente y 83 de flujos en
+  Chrome; typecheck y build limpios. CI run 62 en `success`.
+- Pendiente de comprobar con una cuenta real de propietario: el panel y el
+  canje visual. El flujo de datos y las RPC están probados contra Postgres.
+
+---
+
 Referencias: [auditoría integral](INFORME-AUDITORIA-2026-12-01.md) · [README](../README.md)
