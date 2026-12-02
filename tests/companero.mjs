@@ -25,7 +25,11 @@ import {
   conclusiones,
 } from '../supabase/functions/companero/consultas.ts';
 import { crearHerramientas, ESQUEMAS } from '../supabase/functions/companero/herramientas.ts';
-import { construirSistema, saludoInicial } from '../supabase/functions/companero/prompt.ts';
+import {
+  construirSistema,
+  requiereHistorialConversacion,
+  saludoInicial,
+} from '../supabase/functions/companero/prompt.ts';
 import { validarArgumentos, ErrorDeArgumentos } from '../supabase/functions/asistente/engine.ts';
 
 let fallos = 0;
@@ -241,7 +245,17 @@ function ok(condicion, titulo, detalle = '') {
   ok(!bloqueado.includes('crear_cita') && bloqueado.includes('resumen_negocio'), 'En solo lectura no hay herramientas de escritura');
 }
 
-/* 8. El prompt lleva datos, perfil y reglas; no es un muro. */
+/* 8. El historial solo se usa si el usuario hace un seguimiento explícito. */
+{
+  ok(!requiereHistorialConversacion('¿Qué barbería soy?'), 'Una pregunta nueva no hereda la respuesta anterior');
+  ok(!requiereHistorialConversacion('¿Cuántas citas tengo hoy?'), 'Una consulta de agenda independiente empieza limpia');
+  ok(!requiereHistorialConversacion('Dime los datos de Barbería Centro'), 'Una petición sobre otro local no hereda contexto previo');
+  ok(requiereHistorialConversacion('¿Y mañana?'), 'Una pregunta breve de continuación conserva el intercambio anterior');
+  ok(requiereHistorialConversacion('¿Puedes abrir eso?'), 'Una referencia explícita conserva el intercambio anterior');
+  ok(requiereHistorialConversacion('¿Y el precio de ese servicio?'), 'Una pregunta sobre un dato anterior conserva el intercambio anterior');
+}
+
+/* 9. El prompt lleva datos, perfil y reglas; no es un muro. */
 {
   const sistema = construirSistema({
     perfil: 'dueno',
@@ -254,6 +268,7 @@ function ok(condicion, titulo, detalle = '') {
   ok(sistema.includes('Compañero JULEX') && sistema.includes('Barbería Pablo'), 'Sabe quién es y dónde trabaja');
   ok(sistema.includes('540') && sistema.includes('3 citas'), 'Lleva las cifras reales');
   ok(sistema.includes('Servicios y precios') && sistema.toLowerCase().includes('no inventes'), 'Encuentra la ficha y lleva la regla de no inventar');
+  ok(sistema.includes('Responde solo a la petición actual'), 'Evita arrastrar respuestas de temas anteriores');
   ok(!sistema.toLowerCase().includes('gastado'), 'No habla de dinero que no existe');
   ok(sistema.length < 20000, 'El prompt está acotado', `${sistema.length} caracteres`);
 

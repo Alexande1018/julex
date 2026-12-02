@@ -20,7 +20,7 @@ import {
 } from '../asistente/engine.ts';
 import { crearHerramientas, type AccionUI, type Contexto } from './herramientas.ts';
 import { crearHerramientasAdmin, type ContextoAdmin } from './admin.ts';
-import { construirSistema, saludoInicial } from './prompt.ts';
+import { construirSistema, requiereHistorialConversacion, saludoInicial } from './prompt.ts';
 import { buscarFunciones, resolverDestino } from './catalogo.ts';
 import { diaEnZona } from './fechas.ts';
 import type { PeticionCompanero, PerfilCompanero, RespuestaCompanero } from './types.ts';
@@ -347,13 +347,15 @@ Deno.serve(async (req) => {
       conversacionId = creada?.id ?? null;
     }
 
-    if (conversacionId) {
+    if (conversacionId && requiereHistorialConversacion(mensaje)) {
       const { data: previos } = await anon
         .from('companero_mensaje')
         .select('papel, texto')
         .eq('conversacion_id', conversacionId)
         .order('creado_en', { ascending: false })
-        .limit(10);
+        // Como máximo el último intercambio; el modelo no necesita el resto
+        // para resolver un seguimiento explícito.
+        .limit(2);
       historial = ((previos ?? []) as { papel: string; texto: string }[])
         .reverse()
         .map((m) => ({
