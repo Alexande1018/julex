@@ -261,6 +261,24 @@ async function main() {
   ok(Array.isArray(ofertas) && ofertas.length === 0,
     'No se reclama ninguna oferta para un telefono sin verificar', JSON.stringify(ofertas));
 
+
+  /* 6) Permisos minimos (0062) */
+  const acl = async (rol, firma) => (await db.query(
+    `select has_function_privilege($1, $2, 'EXECUTE') as p`, [rol, firma])).rows[0].p;
+  ok((await acl('anon', 'public.registrar_consentimiento(text,uuid,text,text,boolean)')) === false,
+    'anon no puede firmar consentimientos sueltos');
+  ok((await acl('anon', 'public.registrar_consentimiento_cita(uuid,text)')) === false,
+    'anon no puede firmar el consentimiento de una cita suelto');
+  ok((await acl('anon', 'public.admin_resumen()')) === false, 'anon no ejecuta admin_resumen');
+  ok((await acl('authenticated', 'public.admin_resumen()')) === true,
+    'authenticated sí ejecuta admin_resumen (con soy_admin en el cuerpo)');
+  ok((await acl('anon', 'public.vincular_llavero(text,uuid)')) === false,
+    'anon no ejecuta vincular_llavero');
+  for (const fn of ['activar_local_al_confirmar()', 'auditar_barberia()', 'auditar_cambio()',
+                    'marcar_autorreferencia()', 'validar_sesion_escaparate()']) {
+    ok((await acl('anon', 'public.' + fn)) === false, `anon no ejecuta ${fn}`);
+  }
+
   await db.close();
 }
 
