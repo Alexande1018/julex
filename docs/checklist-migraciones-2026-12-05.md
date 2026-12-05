@@ -1,9 +1,9 @@
-# Checklist de migraciones 0057–0060 (2026-12-05)
+# Checklist de migraciones 0057–0061 (2026-12-05)
 
 Estado verificado en producción (`lgcaqzraqhecyzxkgujh`, comprobación de ChatGPT):
 las funciones y tablas nuevas **no existen** todavía. El workflow de `main`
 solo genera y aprueba `supabase/aplicar_todo.sql`; **no aplica migraciones**.
-El merge debe coordinarse con la aplicación de 0057, 0058, 0059 y 0060.
+El merge debe coordinarse con la aplicación de 0057, 0058, 0059, 0060 y 0061.
 
 ## Qué añade cada migración
 
@@ -43,14 +43,20 @@ así que puede fallar a mitad y dejar el esquema inconsistente.
 
 En producción se aplican **solo los ficheros incrementales**, uno a uno y en orden.
 
-## Orden y forma segura de aplicar (solo los incremental 0057–0060)
+### 0061_espera_atomica_y_wa_fail_closed.sql
+- `pedir_espera_con_consentimiento(...)`: espera y consentimiento en una transacción, con opt-in obligatorio.
+- Se retira `registrar_consentimiento_espera` a anon/authenticated (aceptaba cualquier espera_id).
+- `wa_ofertas_reclamar`: solo reclama ofertas de teléfonos con `cons_avisos` y `verificado_en` (fail-closed; sin OTP no se envía nada).
+
+## Orden y forma segura de aplicar (solo los incremental 0057–0061)
 
 > No ejecutar todavía: pendiente de revisión del diff y de aprobación explícita.
 
 Por cada fichero, en este orden: `0057_arreglos_2026_12_05.sql`,
 `0058_alta_y_consentimiento_2026_12_05.sql`,
 `0059_cita_consentimiento_y_sesion.sql`,
-`0060_autorreferencia_y_resumen.sql`.
+`0060_autorreferencia_y_resumen.sql`,
+`0061_espera_atomica_y_wa_fail_closed.sql`.
 
 1. **Antes de empezar**: confirmar backup/PITR del proyecto (hoy no verificado)
    o `pg_dump` del esquema. Anotar el estado actual (ver consultas de abajo).
@@ -86,7 +92,7 @@ select tgname from pg_trigger where not tgisinternal
 ## Rollback (solo si hay que deshacer; perdería los consentimientos nuevos)
 
 Se puede deshacer por pasos, empezando por el último fichero aplicado. No borra
-el esquema base: solo los objetos que añaden 0057–0060.
+el esquema base: solo los objetos que añaden 0057–0061.
 
 ```sql
 drop trigger if exists validar_sesion_escaparate on public.escaparate_eventos;

@@ -622,18 +622,6 @@ export async function huecosPublicos(
  * lista de espera del local. Cuando se cancele una cita que le encaje, el
  * motor del local le ofrece el hueco.
  */
-/** Deja constancia del consentimiento para avisos de la lista de espera. */
-export async function registrarConsentimientoEspera(
-  esperaId: string,
-  version = '2026-12-05',
-): Promise<void> {
-  if (!haySupabase) return;
-  await supabase!.rpc('registrar_consentimiento_espera', {
-    p_espera: esperaId,
-    p_version: version,
-  });
-}
-
 /** Deja constancia del consentimiento de datos de una cita concreta. */
 export async function registrarConsentimientoCita(
   citaId: string,
@@ -652,11 +640,16 @@ export async function pedirEspera(input: {
   nombre: string;
   telefono: string;
   token?: string | null;
+  /** Si se indica, la espera y su consentimiento se guardan en la misma transacción. */
+  consentVersion?: string;
 }): Promise<{ esperaId: string; puesto: number }> {
   const telefono = input.telefono.replace(/\D/g, '').slice(-9);
 
   if (haySupabase) {
-    const { data, error } = await supabase!.rpc('pedir_espera', {
+    const rpc = input.consentVersion
+      ? 'pedir_espera_con_consentimiento'
+      : 'pedir_espera';
+    const { data, error } = await supabase!.rpc(rpc, {
       p_slug: input.slug,
       p_servicio: input.servicioId,
       p_desde: input.desde,
@@ -665,6 +658,7 @@ export async function pedirEspera(input: {
       p_telefono: telefono,
       p_preferencia: input.preferencia,
       p_token: input.token ?? null,
+      ...(input.consentVersion ? { p_version: input.consentVersion } : {}),
     });
     if (error) {
       const mapa: [RegExp, string][] = [

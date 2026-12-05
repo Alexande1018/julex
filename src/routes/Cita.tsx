@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Bell, Check, Loader2, MapPin, Phone } from 'lucide-react';
-import { cargarDestinoReserva, huecosPublicos, pedirCita, pedirEspera, pinDeSesion, recordarPin, type LocalPublico, registrarConsentimientoEspera } from '../lib/publico';
+import { cargarDestinoReserva, huecosPublicos, pedirCita, pedirEspera, pinDeSesion, recordarPin, type LocalPublico, } from '../lib/publico';
 import {
   addDays,
   etiquetaDia,
@@ -234,8 +234,8 @@ export default function Cita() {
         nombre: cliente ? destino?.cliente ?? nombre : nombre,
         telefono: tel,
         token: destino?.token,
+        consentVersion: aceptaEspera ? '2026-12-05' : undefined,
       });
-      await registrarConsentimientoEspera(r.esperaId);
       setEsperaHecha(r.puesto);
       setEsperaAbierta(false);
     } catch (e) {

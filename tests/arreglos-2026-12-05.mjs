@@ -232,6 +232,35 @@ async function main() {
   const despues = (await db.query(`select public.admin_resumen() as r`)).rows[0].r.citas_mes;
   ok(despues === antes + 1, 'citas_mes cuenta solo el mes en curso y no las canceladas', `${antes} -> ${despues}`);
 
+
+  /* 3) Espera atomica: sin version no hay espera; con version, consentimiento */
+  const sinConsent = await lanza(() => db.query(`select public.pedir_espera_con_consentimiento(
+      'local-a', null, current_date, current_date + 7, 'Sin consentimiento', '600123123')`));
+  ok(sinConsent && sinConsent.includes('consentimiento_requerido'),
+    'La espera sin consentimiento se rechaza', sinConsent || 'no lanzó');
+  const esperaAtomica = await db.query(`select public.pedir_espera_con_consentimiento(
+      'local-a', null, current_date, current_date + 7, 'Con consentimiento', '600123124',
+      'cualquiera', null, '2026-12-05') as r`);
+  const eid = esperaAtomica.rows[0].r.espera_id;
+  const filaEsperaAtomica = (await db.query(`select cons_avisos from public.lista_espera where id = $1`, [eid])).rows[0];
+  const consEsperaAtomica = (await db.query(`select count(*)::int as n from public.clientes_consentimiento where tipo='avisos'`)).rows[0];
+  ok(filaEsperaAtomica.cons_avisos === true && consEsperaAtomica.n >= 1,
+    'La espera y su consentimiento se guardan juntos', JSON.stringify(filaEsperaAtomica));
+
+  /* 3) El consentimiento suelto ya no es ejecutable por anon */
+  const puedeAnon = (await db.query(`select has_function_privilege('anon',
+      'public.registrar_consentimiento_espera(uuid,text)', 'EXECUTE') as p`)).rows[0].p;
+  ok(puedeAnon === false, 'anon ya no puede firmar consentimientos sueltos', String(puedeAnon));
+
+  /* 3) Ofertas WA: fail-closed sin telefono verificado */
+  await db.query(`insert into public.wa_linea (barberia_id, estado, modo) values ($1, 'activa', 'real')
+      on conflict (barberia_id) do update set estado = 'activa', modo = 'real'`, [A]);
+  await db.query(`insert into public.lista_espera_oferta (barberia_id, espera_id, inicio, caduca)
+      values ($1, $2, now() + interval '2 days', now() + interval '45 minutes')`, [A, eid]);
+  const ofertas = (await db.query(`select public.wa_ofertas_reclamar(20) as r`)).rows[0].r;
+  ok(Array.isArray(ofertas) && ofertas.length === 0,
+    'No se reclama ninguna oferta para un telefono sin verificar', JSON.stringify(ofertas));
+
   await db.close();
 }
 
