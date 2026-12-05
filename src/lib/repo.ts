@@ -272,11 +272,12 @@ export async function insertarLlaveros(
 /** Vincular un llavero en blanco. La coherencia la impone un constraint. */
 export async function vincularLlavero(token: string, clienteId: ID): Promise<void> {
   const sb = exigirCliente();
-  const { error } = await sb
-    .from('llaveros')
-    .update({ estado: 'activo', cliente_id: clienteId, asignado_en: new Date().toISOString() })
-    .eq('token', token)
-    .eq('estado', 'sin_asignar');
+  // La RPC valida que el llavero y el cliente sean del mismo local. Un UPDATE
+  // directo solo comprobaba el barberia_id del llavero, no el del cliente.
+  const { error } = await sb.rpc('vincular_llavero', {
+    p_token: token,
+    p_cliente: clienteId,
+  });
   if (error) fallo('vinculando el llavero', error);
 }
 
