@@ -132,7 +132,12 @@ begin
     'mrr_estimado', (select count(*) * 25 from public.barberias where activo),
     'mrr_confirmado', (select count(*) * 25 from public.barberias where estado_cobro = 'al_dia'),
     'clientes', (select count(*) from public.clientes),
-    'citas_mes', (select count(*) from public.citas where inicio >= date_trunc('month', now())),
+    -- Citas del mes en curso: desde el día 1 hasta el día 1 del mes siguiente,
+    -- sin las canceladas (una cita cancelada no se atiende).
+    'citas_mes', (select count(*) from public.citas
+                   where inicio >= date_trunc('month', now())
+                     and inicio < date_trunc('month', now()) + interval '1 month'
+                     and estado <> 'cancelada'),
     'citas_pendientes', (select count(*) from public.citas where estado = 'pendiente'),
     'llaveros', (select count(*) from public.llaveros),
     'llaveros_activos', (select count(*) from public.llaveros where estado = 'activo'),

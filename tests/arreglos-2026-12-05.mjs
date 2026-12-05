@@ -217,6 +217,21 @@ async function main() {
   const sinAdmin = await lanza(() => db.query(`select public.admin_resumen() as r`));
   ok(sinAdmin && sinAdmin.includes('solo_admin'), 'El resumen exige administrador', sinAdmin || 'no lanzó');
 
+
+  /* 6) citas_mes: solo el mes en curso y sin canceladas */
+  const adm = 'ffffffff-0000-0000-0000-000000000009';
+  await db.query(`insert into auth.users (id) values ($1) on conflict do nothing`, [adm]);
+  await db.query(`insert into admins (user_id) values ($1) on conflict do nothing`, [adm]);
+  await db.query(`select set_config('test.uid', $1, false)`, [adm]);
+  const antes = (await db.query(`select public.admin_resumen() as r`)).rows[0].r.citas_mes;
+  await db.query(`insert into public.citas (barberia_id, cliente_id, servicio_id, inicio, estado) values
+    ($1, $2, 'dddddddd-0000-0000-0000-000000000001', date_trunc('month', now()) + interval '2 days', 'confirmada'),
+    ($1, $2, 'dddddddd-0000-0000-0000-000000000001', date_trunc('month', now()) + interval '2 days', 'cancelada'),
+    ($1, $2, 'dddddddd-0000-0000-0000-000000000001', date_trunc('month', now()) + interval '1 month' + interval '2 days', 'confirmada')`,
+    [A, cA]);
+  const despues = (await db.query(`select public.admin_resumen() as r`)).rows[0].r.citas_mes;
+  ok(despues === antes + 1, 'citas_mes cuenta solo el mes en curso y no las canceladas', `${antes} -> ${despues}`);
+
   await db.close();
 }
 

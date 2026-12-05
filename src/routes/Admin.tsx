@@ -368,7 +368,7 @@ export default function Admin() {
           <Stat valor={locales?.length ?? 0} etiqueta="Locales" />
           <Stat valor={totalActivos} etiqueta="Llaveros activos" nota={`de ${totalLlaveros}`} />
           <Stat valor={Math.max(0, libres)} etiqueta="Sin asignar" />
-          <Stat valor={fmtEuros(facturacion)} etiqueta="Cuota mensual" nota="Suma de mínimos" />
+          <Stat valor={fmtEuros(resumen?.mrr_estimado ?? facturacion)} etiqueta="Cuota estimada" nota="Locales × 25 €" />
         </section>
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -410,7 +410,7 @@ export default function Admin() {
               <div className="flex justify-between gap-2"><dt className="text-muted">En lectura</dt><dd className="num">{resumen.lectura}</dd></div>
               <div className="flex justify-between gap-2"><dt className="text-muted">Suspendidos</dt><dd className="num">{resumen.suspendidos}</dd></div>
               <div className="flex justify-between gap-2"><dt className="text-muted">MRR estimado</dt><dd className="num">{fmtEuros(resumen.mrr_estimado)}</dd></div>
-              <div className="flex justify-between gap-2"><dt className="text-muted">Cobros confirmados</dt><dd className="num">{fmtEuros(resumen.mrr_confirmado)}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">MRR al día (est.)</dt><dd className="num">{fmtEuros(resumen.mrr_confirmado)}</dd></div>
               <div className="flex justify-between gap-2"><dt className="text-muted">Clientes</dt><dd className="num">{resumen.clientes}</dd></div>
               <div className="flex justify-between gap-2"><dt className="text-muted">Citas del mes</dt><dd className="num">{resumen.citas_mes}</dd></div>
               <div className="flex justify-between gap-2"><dt className="text-muted">Citas pendientes</dt><dd className="num">{resumen.citas_pendientes}</dd></div>
