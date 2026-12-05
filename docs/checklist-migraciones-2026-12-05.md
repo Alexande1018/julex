@@ -1,4 +1,4 @@
-# Checklist de migraciones 0055–0057 (2026-12-05)
+# Checklist de migraciones 0057–0060 (2026-12-05)
 
 Estado verificado en producción (`lgcaqzraqhecyzxkgujh`, comprobación de ChatGPT):
 las funciones y tablas nuevas **no existen** todavía. El workflow de `main`
@@ -7,7 +7,7 @@ El merge debe coordinarse con la aplicación de 0055, 0056 y 0057.
 
 ## Qué añade cada migración
 
-### 0055_arreglos_2026_12_05.sql
+### 0057_arreglos_2026_12_05.sql
 - `llaveros_incluidos_alta()` → 10.
 - `vincular_llavero(p_token text, p_cliente uuid)` (security definer).
 - `auditar_cambio()` + triggers en `suscripciones`, `llaveros` y `pedidos_llavero`.
@@ -15,7 +15,7 @@ El merge debe coordinarse con la aplicación de 0055, 0056 y 0057.
 - `clientes_consentimiento` (tabla) + `registrar_consentimiento(...)`.
 - `entre_colegas_codigo_nuevo()` con bytes de uuid.
 
-### 0056_alta_y_consentimiento_2026_12_05.sql
+### 0058_alta_y_consentimiento_2026_12_05.sql
 - `crear_alta_publica(...)`: `email_confirmed_at` NULL y local `activo = false`.
 - `activar_local_al_confirmar()` + trigger en `auth.users`.
 - `registrar_consentimiento_cita(p_cita uuid, p_version text)`.
@@ -23,10 +23,15 @@ El merge debe coordinarse con la aplicación de 0055, 0056 y 0057.
 - `registrar_consentimiento_espera(p_espera uuid, p_version text)`.
 - `escaparate_sesion()` (primera versión; la definitiva es de 0057).
 
-### 0057_cita_consentimiento_y_sesion.sql
+### 0059_cita_consentimiento_y_sesion.sql
 - `solicitar_cita_con_consentimiento(...)` (cita y consentimiento en una transacción).
 - `escaparate_sesiones` (tabla) y `escaparate_sesion()` definitiva.
 - `validar_sesion_escaparate()` + trigger en `escaparate_eventos`.
+
+### 0060_autorreferencia_y_resumen.sql
+- `marcar_autorreferencia()` + trigger en `entre_colegas_recomendaciones` (NIF, correo legal, teléfono o email de acceso).
+- `entre_colegas_madurar()` no libera las marcadas para revisión.
+- `admin_resumen()`: agregados para la cabina del administrador.
 
 ## Orden y forma segura de aplicar (después del merge)
 
