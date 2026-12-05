@@ -325,12 +325,42 @@ export default function Admin() {
       </header>
 
       <div className="mx-auto w-full max-w-3xl px-5 pb-16 pt-6">
-        <section className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
+        <nav
+          aria-label="Secciones del panel"
+          className="sticky top-0 z-20 -mx-5 mb-5 flex gap-1 overflow-x-auto border-b border-line bg-ivory/95 px-5 py-2 backdrop-blur"
+        >
+          {[
+            ['resumen', 'Resumen'],
+            ['locales', 'Locales'],
+            ['llaveros', 'Llaveros'],
+            ['bajas', 'Bajas'],
+            ['errores', 'Errores'],
+            ['auditoria', 'Auditoría'],
+          ].map(([id, texto]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className="whitespace-nowrap rounded-[2px] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-soft hover:bg-paper hover:text-ink"
+            >
+              {texto}
+            </a>
+          ))}
+        </nav>
+
+        <section id="resumen" className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
           <Stat valor={locales?.length ?? 0} etiqueta="Locales" />
           <Stat valor={totalActivos} etiqueta="Llaveros activos" nota={`de ${totalLlaveros}`} />
           <Stat valor={Math.max(0, libres)} etiqueta="Sin asignar" />
           <Stat valor={fmtEuros(facturacion)} etiqueta="Cuota mensual" nota="Suma de mínimos" />
         </section>
+
+        <p className="mt-3 text-[11.5px] text-muted">
+          Acción rápida:{' '}
+          <a href="#llaveros" className="underline underline-offset-2">{pedidos.length} pedido(s)</a> ·{' '}
+          <a href="#bajas" className="underline underline-offset-2">{bajasCliente} baja(s)</a> ·{' '}
+          <a href="#errores" className="underline underline-offset-2">{errores.length} error(es)</a> ·{' '}
+          <a href="#auditoria" className="underline underline-offset-2">auditoría</a>
+        </p>
 
         <Rule className="my-7" />
 
@@ -405,7 +435,7 @@ export default function Admin() {
           );
         })()}
 
-        <section>
+        <section id="locales">
           <div className="flex items-baseline justify-between">
             <Eyebrow>Locales</Eyebrow>
             <button
@@ -521,7 +551,7 @@ export default function Admin() {
           </div>
 
           {pedidos.length > 0 && (
-            <section className="mb-5">
+            <section id="llaveros" className="mb-5">
               <div className="flex items-baseline justify-between">
                 <Eyebrow>Llaveros por enviar</Eyebrow>
                 <span className="num text-[11px] text-clay">{pedidos.length}</span>
@@ -629,7 +659,7 @@ export default function Admin() {
           </div>
         </section>
 
-        <section className="mt-8">
+        <section id="errores" className="mt-8">
           <Eyebrow>Errores recientes</Eyebrow>
           {errores.length === 0 ? (
             <p className="mt-1.5 text-[11.5px] text-faint">Sin errores registrados.</p>
@@ -648,7 +678,7 @@ export default function Admin() {
           )}
         </section>
 
-        <section className="mt-8">
+        <section id="auditoria" className="mt-8">
           <Eyebrow>Últimos cambios de cobro</Eyebrow>
           {auditoria.length === 0 ? (
             <p className="mt-1.5 text-[11.5px] text-faint">Sin cambios registrados.</p>

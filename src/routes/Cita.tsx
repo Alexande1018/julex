@@ -1,15 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Bell, Check, Loader2, MapPin, Phone } from 'lucide-react';
-import {
-  cargarDestinoReserva,
-  huecosPublicos,
-  pedirCita,
-  pedirEspera,
-  pinDeSesion,
-  recordarPin,
-  type LocalPublico,
-} from '../lib/publico';
+import { cargarDestinoReserva, huecosPublicos, pedirCita, pedirEspera, pinDeSesion, recordarPin, type LocalPublico, registrarConsentimientoCita } from '../lib/publico';
 import {
   addDays,
   etiquetaDia,
@@ -263,6 +255,9 @@ export default function Cita() {
         pin,
         barberoId,
       });
+      // La casilla ya se exige para reservar; se deja la prueba en servidor.
+      if (acepta) void registrarConsentimientoCita(citaId);
+
       if (esEscaparate) {
         void registrarEvento({
           tipo: 'reserva',

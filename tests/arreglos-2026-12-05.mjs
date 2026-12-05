@@ -143,6 +143,45 @@ async function main() {
     'En invierno, el hueco de las 10:00 ocupado no se ofrece (y las 11:00 sí)', JSON.stringify(hInvierno));
   ok(verano.rowCount === 1 && invierno.rowCount === 1, 'Las citas de prueba se crean');
 
+
+  /* 1) Alta sin confirmar: local inactivo hasta confirmar el correo */
+  const alta = (await db.query(`select public.crear_alta_publica(
+      'Local Nuevo', 'local-nuevo', 'nuevo@example.com', 'contrasena-larga',
+      'barberia', 'Calle 1', 'nuevo@example.com', 'Calle 1, 1', '03001', 'Alicante',
+      'Alicante', '600000000', 10) as r`)).rows[0].r;
+  const nacido = (await db.query(`select activo from public.barberias where id = $1`, [alta.barberia_id])).rows[0];
+  const usuario = (await db.query(`select email_confirmed_at from auth.users where email = 'nuevo@example.com'`)).rows[0];
+  ok(nacido.activo === false, 'El alta nace inactiva', JSON.stringify(nacido));
+  ok(usuario.email_confirmed_at === null, 'El alta no da el correo por confirmado', String(usuario.email_confirmed_at));
+  await db.query(`update auth.users set email_confirmed_at = now() where email = 'nuevo@example.com'`);
+  const activado = (await db.query(`select activo from public.barberias where id = $1`, [alta.barberia_id])).rows[0];
+  ok(activado.activo === true, 'Al confirmar el correo se activa el local', JSON.stringify(activado));
+
+  /* 2) Consentimiento de cita por id */
+  const citaId = 'eeeeeeee-0000-0000-0000-000000000001';
+  await db.query(`insert into public.citas (id, barberia_id, cliente_id, servicio_id, inicio, estado)
+    values ($1, $2, $3, 'dddddddd-0000-0000-0000-000000000001', now() + interval '10 days', 'pendiente')`,
+    [citaId, A, cA]);
+  const cc = await db.query(`select public.registrar_consentimiento_cita($1, '2026-12-05') as id`, [citaId]);
+  const filaCita = (await db.query(`select tipo, version from public.clientes_consentimiento where id = $1`, [cc.rows[0].id])).rows[0];
+  ok(filaCita.tipo === 'datos' && filaCita.version === '2026-12-05', 'La cita deja su consentimiento', JSON.stringify(filaCita));
+
+  /* 3) Lista de espera: casilla explícita */
+  const espera = await db.query(`insert into public.lista_espera (barberia_id, nombre, telefono, desde)
+    values ($1, 'Espera', '600111222', current_date) returning id`, [A]);
+  const ce = await db.query(`select public.registrar_consentimiento_espera($1, '2026-12-05') as id`, [espera.rows[0].id]);
+  const filaEspera = (await db.query(`select cons_avisos from public.lista_espera where id = $1`, [espera.rows[0].id])).rows[0];
+  const consEspera = (await db.query(`select tipo from public.clientes_consentimiento where id = $1`, [ce.rows[0].id])).rows[0];
+  ok(filaEspera.cons_avisos === true && consEspera.tipo === 'avisos',
+    'La espera guarda el consentimiento de avisos', JSON.stringify(filaEspera));
+
+  /* 6) Sesión del Escaparate: sin secreto no rompe; con secreto firma */
+  const sesionSin = (await db.query(`select public.escaparate_sesion() as s`)).rows[0].s;
+  ok(typeof sesionSin === 'string' && sesionSin.startsWith('anon-'), 'Sin secreto devuelve testigo anónimo', sesionSin);
+  await db.query(`select set_config('app.escaparate_secret', 'secreto-de-prueba-1234', false)`);
+  const sesionCon = (await db.query(`select public.escaparate_sesion() as s`)).rows[0].s;
+  ok(/^[0-9a-f]{64}\.[0-9a-f-]{36}$/.test(sesionCon), 'Con secreto devuelve hmac y id', sesionCon);
+
   await db.close();
 }
 

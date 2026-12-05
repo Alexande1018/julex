@@ -622,6 +622,15 @@ export async function huecosPublicos(
  * lista de espera del local. Cuando se cancele una cita que le encaje, el
  * motor del local le ofrece el hueco.
  */
+/** Deja constancia del consentimiento de datos de una cita concreta. */
+export async function registrarConsentimientoCita(
+  citaId: string,
+  version = '2026-12-05',
+): Promise<void> {
+  if (!haySupabase) return;
+  await supabase!.rpc('registrar_consentimiento_cita', { p_cita: citaId, p_version: version });
+}
+
 export async function pedirEspera(input: {
   slug: string;
   servicioId: string | null;
