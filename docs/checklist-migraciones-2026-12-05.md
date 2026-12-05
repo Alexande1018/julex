@@ -3,7 +3,7 @@
 Estado verificado en producción (`lgcaqzraqhecyzxkgujh`, comprobación de ChatGPT):
 las funciones y tablas nuevas **no existen** todavía. El workflow de `main`
 solo genera y aprueba `supabase/aplicar_todo.sql`; **no aplica migraciones**.
-El merge debe coordinarse con la aplicación de 0055, 0056 y 0057.
+El merge debe coordinarse con la aplicación de 0057, 0058, 0059 y 0060.
 
 ## Qué añade cada migración
 
@@ -21,7 +21,7 @@ El merge debe coordinarse con la aplicación de 0055, 0056 y 0057.
 - `registrar_consentimiento_cita(p_cita uuid, p_version text)`.
 - `lista_espera`: columnas `cons_avisos boolean not null default false` y `verificado_en timestamptz`.
 - `registrar_consentimiento_espera(p_espera uuid, p_version text)`.
-- `escaparate_sesion()` (primera versión; la definitiva es de 0057).
+- `escaparate_sesion()` (primera versión; la definitiva es de 0059).
 
 ### 0059_cita_consentimiento_y_sesion.sql
 - `solicitar_cita_con_consentimiento(...)` (cita y consentimiento en una transacción).
@@ -65,7 +65,7 @@ Por cada fichero, en este orden: `0057_arreglos_2026_12_05.sql`,
 6. Si algo deja el esquema inconsistente, usar el rollback de abajo y, si hace
    falta, restaurar el backup.
 
-## Verificación después de aplicar## Verificación después de aplicar
+## Verificación después de aplicar
 
 ```sql
 select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
