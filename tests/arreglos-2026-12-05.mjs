@@ -203,6 +203,20 @@ async function main() {
       values ($1, 'visita', 'sesion-inventada') returning sesion`, [A]);
   ok(eventoFalso.rows[0].sesion === '', 'Una sesión inventada se descarta', JSON.stringify(eventoFalso.rows[0]));
 
+
+  /* 7) Autorreferencia: misma identidad -> revisar, no premio automatico */
+  await db.query(`update public.barberias set nif = '12345678Z' where id = $1`, [A]);
+  await db.query(`update public.barberias set nif = '12345678Z' where id = $1`, [B]);
+  const rec = await db.query(`insert into public.entre_colegas_recomendaciones
+      (recomendador_id, recomendado_id, recomendado_nombre, codigo, estado)
+      values ($1, $2, 'Local B', 'ABCDEF', 'pendiente') returning revisar, revisar_motivo`, [A, B]);
+  ok(rec.rows[0].revisar === true && rec.rows[0].revisar_motivo.includes('NIF'),
+    'La autorreferencia por NIF se marca para revisión', JSON.stringify(rec.rows[0]));
+
+  /* 5) Resumen de administración: solo admin */
+  const sinAdmin = await lanza(() => db.query(`select public.admin_resumen() as r`));
+  ok(sinAdmin && sinAdmin.includes('solo_admin'), 'El resumen exige administrador', sinAdmin || 'no lanzó');
+
   await db.close();
 }
 

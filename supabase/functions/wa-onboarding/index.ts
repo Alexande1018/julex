@@ -63,9 +63,8 @@ Deno.serve(async (req) => {
   const { data: barberiaId } = await conSesion.rpc('mi_barberia');
   if (!barberiaId) return json({ estado: 'error', mensaje: 'sin_local' }, 403);
 
-  // Dos puertas antes de conectar, y las dos se explican:
-  //  1. Cobro al día. Un local suspendido se quedaría con un WhatsApp mudo.
-  //  2. 40 llaveros activos: la recepción es el complemento del techo de cuota.
+  // Solo se comprueba que la cuenta esté activa y que el complemento esté pagado.
+  // La recepción no exige comprar ni activar un número mínimo de llaveros.
   {
     const { data: local } = await admin
       .from('barberias')
@@ -80,13 +79,6 @@ Deno.serve(async (req) => {
           'Tu cuenta está suspendida por el pago pendiente. Cuando se regularice, podrás conectar WhatsApp.',
       }, 409);
     }
-
-    const MINIMO_LLAVEROS = 40;
-    const { count } = await admin
-      .from('llaveros')
-      .select('id', { count: 'exact', head: true })
-      .eq('barberia_id', barberiaId)
-      .eq('estado', 'activo');
 
     // Y el complemento tiene que estar pagado: se cobra en Stripe como
     // un ítem de 10 €/mes en la misma suscripción.
@@ -104,15 +96,6 @@ Deno.serve(async (req) => {
       }, 402);
     }
 
-    const activos = count ?? 0;
-    if (activos < MINIMO_LLAVEROS) {
-      const faltan = MINIMO_LLAVEROS - activos;
-      return json({
-        estado: 'error',
-        faltan,
-        mensaje: `Te faltan ${faltan} llavero${faltan === 1 ? '' : 's'} para poder activar la recepción. Hacen falta ${MINIMO_LLAVEROS} llaveros activos.`,
-      }, 409);
-    }
   }
 
   let cuerpo: Cuerpo = {};

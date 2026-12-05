@@ -16,13 +16,12 @@ interface Burbuja {
 }
 
 interface Memoria {
-  barberiaId: string;
-  barberoId: string;
+  contextoId: string;
   conversacionId: string | null;
   burbujas: Burbuja[];
 }
 
-let memoria: Memoria = { barberiaId: '', barberoId: '', conversacionId: null, burbujas: [] };
+let memoria: Memoria = { contextoId: '', conversacionId: null, burbujas: [] };
 
 const SUGERENCIAS_DUENO = [
   '¿Cómo va el negocio?',
@@ -61,27 +60,52 @@ export function Compañero() {
   const navegar = useNavigate();
   const barberia = barberiaActiva(db);
   const yo = db.barberos.find((b) => b.id === db.sesion?.barberoId);
+  const modo = loc.pathname.startsWith('/admin') ? 'admin' : 'local';
+  const contextoId = `${db.sesion?.barberoId ?? ''}:${barberia.id}:${modo}`;
+  const contextoActual = useRef(contextoId);
+  const contextoPrevio = useRef(contextoId);
+  const cambioContexto = contextoPrevio.current !== contextoId;
+  // Actualizar durante el render permite descartar respuestas de red que
+  // terminen justo antes de que se ejecute el efecto de limpieza.
+  contextoActual.current = contextoId;
   const esDueno = !yo || yo.rol === 'dueno';
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [hechas, setHechas] = useState<Set<string>>(new Set());
   const [burbujas, setBurbujas] = useState<Burbuja[]>(() =>
-    memoria.barberiaId === barberia.id && memoria.barberoId === (yo?.id ?? '') ? memoria.burbujas : [],
+    memoria.contextoId === contextoId ? memoria.burbujas : [],
   );
   const [conversacion, setConversacion] = useState<string | null>(() =>
-    memoria.barberiaId === barberia.id && memoria.barberoId === (yo?.id ?? '') ? memoria.conversacionId : null,
+    memoria.contextoId === contextoId ? memoria.conversacionId : null,
   );
   const fin = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!cambioContexto) return;
+    contextoPrevio.current = contextoId;
+
+    // El componente vive fuera del router y no se desmonta al cambiar de
+    // local o de sesión. El historial visible nunca debe cruzar ese límite.
     memoria = {
-      barberiaId: barberia.id,
-      barberoId: yo?.id ?? '',
+      contextoId,
+      conversacionId: null,
+      burbujas: [],
+    };
+    setBurbujas([]);
+    setConversacion(null);
+    setHechas(new Set());
+    setEnviando(false);
+  }, [barberia.id, yo?.id, cambioContexto, contextoId]);
+
+  useEffect(() => {
+    if (cambioContexto) return;
+    memoria = {
+      contextoId,
       conversacionId: conversacion,
       burbujas,
     };
-  }, [barberia.id, yo?.id, conversacion, burbujas]);
+  }, [barberia.id, yo?.id, conversacion, burbujas, cambioContexto]);
 
   useEffect(() => {
     if (abierto) fin.current?.scrollIntoView({ block: 'nearest' });
@@ -104,6 +128,7 @@ export function Compañero() {
         conversacionId: conversacion,
         pantalla: `${loc.pathname}${loc.search}`,
       });
+      if (contextoActual.current !== contextoId) return;
       setConversacion(r.conversacionId);
       setBurbujas((b) => [
         ...b,
@@ -115,6 +140,7 @@ export function Compañero() {
         },
       ]);
     } catch {
+      if (contextoActual.current !== contextoId) return;
       setBurbujas((b) => [
         ...previas,
         {
@@ -125,7 +151,7 @@ export function Compañero() {
         },
       ]);
     } finally {
-      setEnviando(false);
+      if (contextoActual.current === contextoId) setEnviando(false);
     }
   };
 

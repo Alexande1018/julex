@@ -20,10 +20,15 @@ export default function BarberoLogin() {
   const next = params.get('next') || '/barbero/cola';
   /** La misma sesión, pero la puerta del administrador se anuncia distinto. */
   const admin = params.get('rol') === 'admin' || next.startsWith('/admin');
-  return haySupabase ? <AccesoReal next={next} admin={admin} /> : <AccesoLocal next={next} />;
+  const confirmar = params.get('confirmar') === '1';
+  return haySupabase ? (
+    <AccesoReal next={next} admin={admin} confirmar={confirmar} />
+  ) : (
+    <AccesoLocal next={next} confirmar={confirmar} />
+  );
 }
 
-function AccesoLocal({ next }: { next: string }) {
+function AccesoLocal({ next, confirmar = false }: { next: string; confirmar?: boolean }) {
   const db = useDb();
   const navegar = useNavigate();
   const barbero = db.barberos[0];
@@ -36,6 +41,12 @@ function AccesoLocal({ next }: { next: string }) {
 
   return (
     <Marco>
+      {confirmar && (
+        <div className="mb-4 rounded-[3px] border border-sage/40 bg-sage/10 px-3 py-2 text-[12px] leading-relaxed text-ink-soft">
+          Si acabas de crear el negocio: abre el correo que te hemos enviado para confirmar la cuenta y
+          activar el local. Si no llega en unos minutos, revisa spam o vuelve al alta para reenviarlo.
+        </div>
+      )}
       <Eyebrow>Acceso del negocio</Eyebrow>
       <h1 className="mt-3 font-serif text-[30px] leading-[1.1] text-ink">Entra en tu negocio.</h1>
       <p className="mt-3 text-[13px] leading-relaxed text-ink-soft">
@@ -73,7 +84,7 @@ function AccesoLocal({ next }: { next: string }) {
 /* Modo real: correo y contraseña                                      */
 /* ------------------------------------------------------------------ */
 
-function AccesoReal({ next, admin = false }: { next: string; admin?: boolean }) {
+function AccesoReal({ next, admin = false, confirmar = false }: { next: string; admin?: boolean; confirmar?: boolean }) {
   const navegar = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -108,6 +119,12 @@ function AccesoReal({ next, admin = false }: { next: string; admin?: boolean }) 
 
   return (
     <Marco>
+      {confirmar && (
+        <div className="mb-4 rounded-[3px] border border-sage/40 bg-sage/10 px-3 py-2 text-[12px] leading-relaxed text-ink-soft">
+          Si acabas de crear el negocio: abre el correo que te hemos enviado para confirmar la cuenta y
+          activar el local. Si no llega en unos minutos, revisa spam o vuelve al alta para reenviarlo.
+        </div>
+      )}
       <Eyebrow>{admin ? 'Acceso del administrador' : 'Acceso del negocio'}</Eyebrow>
       <h1 className="mt-3 font-serif text-[30px] leading-[1.1] text-ink">
         {admin ? 'Entra en el panel de JULEX.' : 'Entra en tu negocio.'}

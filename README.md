@@ -415,6 +415,9 @@ recepcionista con nombre, avatar y personalidad: reserva, mueve, cancela,
 apunta en la lista de espera, dice los sellos y sugiere. **Complemento de
 10 €/mes**, opcional, sobre la cuota de JULEX.
 
+No hace falta un número mínimo de llaveros para conectar WhatsApp; basta con
+tener la cuenta activa y el complemento de recepción al día.
+
 - **Activación en tres pasos**: cara y nombre, conectar WhatsApp con Embedded
   Signup y probar. La línea nace en **modo prueba** (solo contesta al dueño) y
   no hay clientes reales hasta que el dueño la pasa a modo real.

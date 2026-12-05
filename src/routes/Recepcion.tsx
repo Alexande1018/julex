@@ -550,20 +550,10 @@ export default function Recepcion() {
           {requisitos && !requisitos.puede && (
             <div className="rounded-[4px] border border-clay/30 bg-clay/10 px-4 py-3.5">
               <p className="text-[12.5px] font-semibold text-ink">
-                {requisitos.faltan > 0
-                  ? `Te faltan ${requisitos.faltan} llavero${requisitos.faltan === 1 ? '' : 's'}`
-                  : 'Recepción no disponible'}
+                {!requisitos.pagada ? 'Activa la recepción por WhatsApp' : 'Recepción no disponible'}
               </p>
               <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
-                {requisitos.faltan > 0 ? (
-                  <>
-                    La recepción por WhatsApp se activa con{' '}
-                    <span className="font-semibold text-ink">{requisitos.minimo} llaveros activos</span> y
-                    ahora tienes <span className="num font-semibold text-ink">{requisitos.llaverosActivos}</span>.
-                    Da de alta los que faltan desde <span className="font-semibold text-ink">Llaveros</span> y
-                    vuelve aquí.
-                  </>
-                ) : !requisitos.pagada ? (
+                {!requisitos.pagada ? (
                   <>
                     La recepción se cobra aparte:{' '}
                     <span className="font-semibold text-ink">10 €/mes</span> que se suman a los{' '}
@@ -574,11 +564,11 @@ export default function Recepcion() {
                 )}
               </p>
 
-              {requisitos.faltan === 0 && (
+              {!requisitos.pagada && (
                 <Btn
                   t="sm"
                   className="mt-2.5"
-                  onClick={() => void pagarComplemento(requisitos.pagada ? 'cancelar' : 'activar')}
+                  onClick={() => void pagarComplemento('activar')}
                   disabled={cobrandoComplemento}
                 >
                   {cobrandoComplemento ? (
@@ -586,7 +576,7 @@ export default function Recepcion() {
                   ) : (
                     <Check size={13} />
                   )}
-                  {requisitos.pagada ? 'Quitar el complemento' : 'Activar por 10 €/mes'}
+                  Activar por 10 €/mes
                 </Btn>
               )}
             </div>

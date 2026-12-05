@@ -1552,9 +1552,8 @@ async function main() {
   const reqPagado = (await db.query(`select recepcion_requisitos($1) as r`, [wa])).rows[0].r;
   ok(reqPagado.pagada === true, 'Al pagarlo, queda marcado');
   ok(
-    reqPagado.minimo === 10 && reqPagado.puede === false && reqPagado.faltan > 0,
-    'Pero sigue sin poder: le faltan llaveros (mínimo 10)',
-    String(reqPagado.faltan),
+    reqPagado.puede === true,
+    'Con la cuenta activa y el complemento pagado se puede conectar WhatsApp sin llaveros',
   );
   await db.query(`select wa_recepcion_pagada($1, false)`, [wa]);
 

@@ -20,7 +20,7 @@ import {
 } from '../asistente/engine.ts';
 import { crearHerramientas, type AccionUI, type Contexto } from './herramientas.ts';
 import { crearHerramientasAdmin, type ContextoAdmin } from './admin.ts';
-import { construirSistema, saludoInicial } from './prompt.ts';
+import { construirSistema, requiereHistorialConversacion, saludoInicial } from './prompt.ts';
 import { buscarFunciones, resolverDestino } from './catalogo.ts';
 import { diaEnZona } from './fechas.ts';
 import type { PeticionCompanero, PerfilCompanero, RespuestaCompanero } from './types.ts';
@@ -183,6 +183,7 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: 'cuerpo' } as never, 400);
   }
+  const pantalla = String(cuerpo.pantalla ?? '').slice(0, 120);
 
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
   if (!token) return json({ error: 'sin_sesion' } as never, 401);
@@ -216,7 +217,13 @@ Deno.serve(async (req) => {
     /* sin límite disponible */
   }
 
-  const { data: ficha, error: errorFicha } = await anon.rpc('companero_perfil');
+  // El perfil se resuelve según el área desde la que se usa el compañero.
+  // Solo un administrador real puede entrar en el modo admin; el SQL valida
+  // ese permiso y, en rutas locales, devuelve el perfil del negocio vinculado.
+  const contextoPerfil = pantalla.startsWith('/admin') ? 'admin' : 'local';
+  const { data: ficha, error: errorFicha } = await anon.rpc('companero_perfil', {
+    p_context: contextoPerfil,
+  });
   if (errorFicha) {
     console.error('companero_perfil', errorFicha);
     return json({ error: 'perfil' } as never, 500);
@@ -231,7 +238,6 @@ Deno.serve(async (req) => {
   }
 
   const perfil = perfilNormalizado(ficha as FichaPerfil);
-  const pantalla = String(cuerpo.pantalla ?? '').slice(0, 120);
 
   /* ------------------------------------------------------------------ */
   /* Confirmar una propuesta                                             */
@@ -341,13 +347,15 @@ Deno.serve(async (req) => {
       conversacionId = creada?.id ?? null;
     }
 
-    if (conversacionId) {
+    if (conversacionId && requiereHistorialConversacion(mensaje)) {
       const { data: previos } = await anon
         .from('companero_mensaje')
         .select('papel, texto')
         .eq('conversacion_id', conversacionId)
         .order('creado_en', { ascending: false })
-        .limit(10);
+        // Como máximo el último intercambio; el modelo no necesita el resto
+        // para resolver un seguimiento explícito.
+        .limit(2);
       historial = ((previos ?? []) as { papel: string; texto: string }[])
         .reverse()
         .map((m) => ({

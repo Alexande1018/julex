@@ -51,6 +51,14 @@ export default function Admin() {
   const db = useDb();
   const navegar = useNavigate();
   const [locales, setLocales] = useState<LocalAdmin[] | null>(null);
+  const [resumen, setResumen] = useState<{
+    locales: number; al_dia: number; pendientes: number; lectura: number; suspendidos: number;
+    mrr_estimado: number; mrr_confirmado: number; clientes: number; citas_mes: number;
+    citas_pendientes: number; llaveros: number; llaveros_activos: number;
+    pedidos_abiertos: number; bajas_pendientes: number;
+  } | null>(null);
+  const [busca, setBusca] = useState('');
+  const [filtroCobro, setFiltroCobro] = useState('todos');
   const [cobro, setCobro] = useState<Map<string, string>>(new Map());
   const [bajasCliente, setBajasCliente] = useState(0);
   const [pedidos, setPedidos] = useState<
@@ -164,6 +172,9 @@ export default function Admin() {
       return;
     }
 
+    const res = await sb.rpc('admin_resumen');
+    if (!res.error) setResumen(res.data as typeof resumen);
+
     type FilaLocal = {
       id: string;
       nombre: string;
@@ -220,6 +231,11 @@ export default function Admin() {
   const totalLlaveros = (locales ?? []).reduce((s, l) => s + l.llaveros, 0);
   const libres = totalLlaveros - totalActivos;
   const facturacion = (locales ?? []).reduce((s) => s + CUOTA_MENSUAL, 0);
+  const localesFiltrados = (locales ?? []).filter((l) => {
+    const q = busca.trim().toLowerCase();
+    const coincide = !q || l.nombre.toLowerCase().includes(q) || l.slug.toLowerCase().includes(q);
+    return coincide && (filtroCobro === 'todos' || l.estadoCobro === filtroCobro);
+  });
 
   const crearLocal = async () => {
     if (!haySupabase || ocupado) return;
@@ -381,6 +397,29 @@ export default function Admin() {
             Auditoría
           </a>
         </div>
+
+        {resumen && (
+          <section className="mt-4 rounded-[3px] border border-line bg-paper px-3.5 py-3">
+            <div className="flex items-baseline justify-between">
+              <Eyebrow>Cabina</Eyebrow>
+              <span className="text-[10.5px] text-faint">Datos agregados de la base</span>
+            </div>
+            <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[12px] sm:grid-cols-3">
+              <div className="flex justify-between gap-2"><dt className="text-muted">Cobro al día</dt><dd className="num">{resumen.al_dia}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Pendientes</dt><dd className="num">{resumen.pendientes}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">En lectura</dt><dd className="num">{resumen.lectura}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Suspendidos</dt><dd className="num">{resumen.suspendidos}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">MRR estimado</dt><dd className="num">{fmtEuros(resumen.mrr_estimado)}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Cobros confirmados</dt><dd className="num">{fmtEuros(resumen.mrr_confirmado)}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Clientes</dt><dd className="num">{resumen.clientes}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Citas del mes</dt><dd className="num">{resumen.citas_mes}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Citas pendientes</dt><dd className="num">{resumen.citas_pendientes}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Llaveros activos</dt><dd className="num">{resumen.llaveros_activos}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Pedidos abiertos</dt><dd className="num">{resumen.pedidos_abiertos}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Bajas pendientes</dt><dd className="num">{resumen.bajas_pendientes}</dd></div>
+            </dl>
+          </section>
+        )}
 
         <p className="mt-3 text-[11.5px] text-muted">
           Acción rápida:{' '}
@@ -653,7 +692,26 @@ export default function Admin() {
           )}
 
           <div className="mt-3 overflow-hidden rounded-[4px] border border-line">
-            {(locales ?? []).map((l) => {
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <input
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar por nombre o slug"
+                className={cn(inputClases, 'h-9 min-w-0 flex-1')}
+              />
+              <select
+                value={filtroCobro}
+                onChange={(e) => setFiltroCobro(e.target.value)}
+                className={cn(inputClases, 'h-9 w-auto')}
+              >
+                <option value="todos">Cobro: todos</option>
+                <option value="al_dia">Al día</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="lectura">Lectura</option>
+                <option value="suspendido">Suspendido</option>
+              </select>
+            </div>
+            {localesFiltrados.map((l) => {
               return (
                 <Link
                   key={l.id}

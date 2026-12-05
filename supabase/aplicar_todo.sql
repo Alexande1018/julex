@@ -11981,7 +11981,132 @@ $$;
 revoke all on function public.companero_registrar_turno(uuid, int, int, numeric) from public;
 grant execute on function public.companero_registrar_turno(uuid, int, int, numeric) to authenticated;
 
--- ---------- 0055_arreglos_2026_12_05.sql ----------
+-- ---------- 0055_perfil_contexto_companero.sql ----------
+
+-- JULEX · El Compañero distingue el área de administración del local.
+-- Una cuenta puede tener permisos de admin y, además, estar vinculada como
+-- dueño de un negocio. El contexto pedido por el cliente nunca concede
+-- privilegios: el modo admin sigue dependiendo de public.soy_admin().
+
+create or replace function public.companero_perfil(p_context text)
+returns json language plpgsql stable security definer
+set search_path = public, pg_temp as $$
+declare
+  v_uid uuid := auth.uid();
+  v_barbero record;
+  v_local record;
+  v_admin boolean := public.soy_admin();
+begin
+  if v_uid is null then return json_build_object('rol', null); end if;
+
+  if v_admin and lower(coalesce(p_context, '')) = 'admin' then
+    return json_build_object(
+      'rol', 'admin',
+      'barbero_id', v_uid,
+      'nombre', 'Administrador',
+      'barberia_id', null,
+      'local', null,
+      'es_dueno', false
+    );
+  end if;
+
+  select b.id, b.nombre, b.rol, b.barberia_id
+    into v_barbero
+    from public.barberos b
+   where b.id = v_uid;
+
+  if found then
+    select b.nombre, b.slug, b.tipo, coalesce(b.zona, 'Europe/Madrid') as zona,
+           b.estado_cobro, b.proximo_pago, b.telefono, b.direccion,
+           coalesce(b.google_resena_url, '') as google_resena_url,
+           coalesce(b.activo, true) as activo
+      into v_local
+      from public.barberias b
+     where b.id = v_barbero.barberia_id;
+
+    return json_build_object(
+      'rol', v_barbero.rol,
+      'barbero_id', v_uid,
+      'nombre', v_barbero.nombre,
+      'barberia_id', v_barbero.barberia_id,
+      'es_dueno', v_barbero.rol = 'dueno',
+      'local', json_build_object(
+        'nombre', v_local.nombre,
+        'slug', v_local.slug,
+        'tipo', v_local.tipo,
+        'zona', v_local.zona,
+        'estado_cobro', v_local.estado_cobro,
+        'proximo_pago', v_local.proximo_pago,
+        'telefono', coalesce(v_local.telefono, ''),
+        'direccion', coalesce(v_local.direccion, ''),
+        'google_resena_url', coalesce(v_local.google_resena_url, ''),
+        'activo', coalesce(v_local.activo, true)
+      )
+    );
+  end if;
+
+  if v_admin then
+    return json_build_object(
+      'rol', 'admin',
+      'barbero_id', v_uid,
+      'nombre', 'Administrador',
+      'barberia_id', null,
+      'local', null,
+      'es_dueno', false
+    );
+  end if;
+
+  return json_build_object('rol', null);
+end;
+$$;
+
+revoke all on function public.companero_perfil(text) from public;
+grant execute on function public.companero_perfil(text) to authenticated;
+
+-- ---------- 0056_recepcion_sin_minimo_llaveros.sql ----------
+
+-- ============================================================
+-- JULEX · WhatsApp sin mínimo de llaveros
+--
+-- La recepción se puede conectar desde el primer día. Se mantienen las
+-- condiciones comerciales y operativas: local activo, cuenta al día y
+-- complemento de recepción pagado.
+-- ============================================================
+
+create or replace function public.recepcion_requisitos(p_barberia uuid)
+returns json language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  v_cobro   text;
+  v_activo  boolean;
+  v_pagada  boolean;
+  v_linea   wa_linea%rowtype;
+begin
+  if p_barberia is distinct from public.mi_barberia() then
+    return json_build_object('error', 'sin_permiso');
+  end if;
+
+  select estado_cobro, activo, recepcion_activa
+    into v_cobro, v_activo, v_pagada
+    from barberias where id = p_barberia;
+
+  select * into v_linea from wa_linea where barberia_id = p_barberia;
+
+  return json_build_object(
+    'cobro', coalesce(v_cobro, 'al_dia'),
+    'local_activo', coalesce(v_activo, false),
+    'pagada', coalesce(v_pagada, false),
+    'pausa_por_cobro', coalesce(v_linea.ultimo_error = 'local_suspendido', false),
+    'puede', coalesce(v_activo, false)
+             and coalesce(v_cobro, 'al_dia') <> 'suspendido'
+             and coalesce(v_pagada, false)
+  );
+end;
+$$;
+
+revoke all on function public.recepcion_requisitos(uuid) from public, anon;
+grant execute on function public.recepcion_requisitos(uuid) to authenticated, service_role;
+
+-- ---------- 0057_arreglos_2026_12_05.sql ----------
 
 -- ============================================================
 -- JULEX · arreglos del 2026-12-05 (backend)
@@ -12224,7 +12349,7 @@ $$;
 
 revoke all on function public.entre_colegas_codigo_nuevo() from public;
 
--- ---------- 0056_alta_y_consentimiento_2026_12_05.sql ----------
+-- ---------- 0058_alta_y_consentimiento_2026_12_05.sql ----------
 
 -- ============================================================
 -- JULEX · arreglos del 2026-12-05 (parte 2)
@@ -12495,7 +12620,7 @@ $$;
 revoke all on function public.escaparate_sesion() from public;
 grant execute on function public.escaparate_sesion() to anon, authenticated;
 
--- ---------- 0057_cita_consentimiento_y_sesion.sql ----------
+-- ---------- 0059_cita_consentimiento_y_sesion.sql ----------
 
 -- ============================================================
 -- JULEX · arreglos del 2026-12-05 (parte 3)
@@ -12597,3 +12722,154 @@ drop trigger if exists validar_sesion_escaparate on public.escaparate_eventos;
 create trigger validar_sesion_escaparate
   before insert on public.escaparate_eventos
   for each row execute function public.validar_sesion_escaparate();
+
+-- ---------- 0060_autorreferencia_y_resumen.sql ----------
+
+-- ============================================================
+-- JULEX · arreglos del 2026-12-05 (parte 4)
+-- 7) Autorreferencia: si la identidad del propietario coincide
+--    (NIF, correo legal, teléfono o email de acceso), la recompensa
+--    se marca para revisión en vez de darse por buena.
+--    El pago confirmado sigue siendo requisito.
+-- 5) Resumen agregado para la cabina del administrador.
+-- ============================================================
+
+create or replace function public.marcar_autorreferencia()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_motivo text := '';
+begin
+  if new.recomendado_id is null or new.recomendado_id = new.recomendador_id then
+    return new;
+  end if;
+
+  if exists (
+    select 1 from public.barberias a, public.barberias b
+     where a.id = new.recomendador_id and b.id = new.recomendado_id
+       and a.nif is not null and b.nif is not null
+       and length(trim(a.nif)) >= 5 and lower(trim(a.nif)) = lower(trim(b.nif))
+  ) then
+    v_motivo := 'mismo NIF';
+  elsif exists (
+    select 1 from public.barberias a, public.barberias b
+     where a.id = new.recomendador_id and b.id = new.recomendado_id
+       and a.correo_legal is not null and b.correo_legal is not null
+       and lower(trim(a.correo_legal)) = lower(trim(b.correo_legal))
+  ) then
+    v_motivo := 'mismo correo legal';
+  elsif exists (
+    select 1 from public.barberias a, public.barberias b
+     where a.id = new.recomendador_id and b.id = new.recomendado_id
+       and regexp_replace(coalesce(a.telefono_contacto, ''), '\D', '', 'g') <> ''
+       and regexp_replace(coalesce(a.telefono_contacto, ''), '\D', '', 'g')
+           = regexp_replace(coalesce(b.telefono_contacto, ''), '\D', '', 'g')
+  ) then
+    v_motivo := 'mismo teléfono';
+  elsif exists (
+    select 1
+      from auth.users ua
+      join public.barberos ea on ea.id = ua.id
+      join auth.users ub on lower(ub.email) = lower(ua.email)
+      join public.barberos eb on eb.id = ub.id
+     where ea.barberia_id = new.recomendador_id
+       and eb.barberia_id = new.recomendado_id
+  ) then
+    v_motivo := 'mismo email de acceso';
+  end if;
+
+  if v_motivo <> '' then
+    new.revisar := true;
+    new.revisar_motivo := 'Posible autorreferencia: ' || v_motivo;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists marcar_autorreferencia on public.entre_colegas_recomendaciones;
+create trigger marcar_autorreferencia
+  before insert on public.entre_colegas_recomendaciones
+  for each row execute function public.marcar_autorreferencia();
+
+-- Una recomendación marcada para revisión no madura sola: no pasa a
+-- disponible hasta que el administrador la revise.
+create or replace function public.entre_colegas_madurar()
+returns int language plpgsql security definer
+set search_path = public, pg_temp as $$
+declare
+  r record;
+  v_activa boolean;
+  v_n int := 0;
+begin
+  for r in
+    select * from public.entre_colegas_recomendaciones
+     where estado = 'en_validacion'
+       and revisar = false
+       and disponible_en is not null
+       and disponible_en <= now()
+     order by disponible_en
+     for update skip locked
+  loop
+    select coalesce(s.estado = 'activa' and b.estado_cobro = 'al_dia', false)
+      into v_activa
+      from public.barberias b
+      left join public.suscripciones s on s.barberia_id = b.id
+     where b.id = r.recomendado_id;
+
+    if v_activa then
+      update public.entre_colegas_recomendaciones
+         set estado = 'disponible',
+             revisar = false,
+             revisar_motivo = ''
+       where id = r.id;
+
+      insert into public.entre_colegas_movimientos
+        (barberia_id, recomendacion_id, tipo, cantidad, nota)
+      values
+        (r.recomendador_id, r.id, 'disponible', r.llaveros, 'Validación superada');
+
+      v_n := v_n + 1;
+    else
+      update public.entre_colegas_recomendaciones
+         set revisar = true,
+             revisar_motivo = 'La suscripción del negocio invitado no está activa al vencer la validación.'
+       where id = r.id;
+    end if;
+  end loop;
+
+  return v_n;
+end;
+$$;
+
+revoke all on function public.entre_colegas_madurar() from public, anon, authenticated;
+grant execute on function public.entre_colegas_madurar() to service_role;
+
+-- Resumen agregado para la cabina. Solo administrador; sin teléfonos ni NIF.
+create or replace function public.admin_resumen()
+returns json language plpgsql security definer set search_path = public, pg_temp as $$
+declare v json;
+begin
+  if not public.soy_admin() then raise exception 'solo_admin'; end if;
+
+  select json_build_object(
+    'locales', (select count(*) from public.barberias),
+    'al_dia', (select count(*) from public.barberias where estado_cobro = 'al_dia'),
+    'pendientes', (select count(*) from public.barberias where estado_cobro = 'pendiente'),
+    'lectura', (select count(*) from public.barberias where estado_cobro = 'lectura'),
+    'suspendidos', (select count(*) from public.barberias where estado_cobro = 'suspendido'),
+    'mrr_estimado', (select count(*) * 25 from public.barberias where activo),
+    'mrr_confirmado', (select count(*) * 25 from public.barberias where estado_cobro = 'al_dia'),
+    'clientes', (select count(*) from public.clientes),
+    'citas_mes', (select count(*) from public.citas where inicio >= date_trunc('month', now())),
+    'citas_pendientes', (select count(*) from public.citas where estado = 'pendiente'),
+    'llaveros', (select count(*) from public.llaveros),
+    'llaveros_activos', (select count(*) from public.llaveros where estado = 'activo'),
+    'pedidos_abiertos', (select count(*) from public.pedidos_llavero where estado in ('pedido', 'enviado')),
+    'bajas_pendientes', (select count(*) from public.solicitudes_baja where estado in ('recibida', 'en_curso'))
+  ) into v;
+
+  return v;
+end;
+$$;
+
+revoke all on function public.admin_resumen() from public;
+grant execute on function public.admin_resumen() to authenticated;
