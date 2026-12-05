@@ -332,7 +332,8 @@ export default function Admin() {
           {[
             ['resumen', 'Resumen'],
             ['locales', 'Locales'],
-            ['llaveros', 'Llaveros'],
+            ['cobros', 'Cobros'],
+            ['llaveros', 'Pedidos'],
             ['bajas', 'Bajas'],
             ['errores', 'Errores'],
             ['auditoria', 'Auditoría'],
@@ -353,6 +354,33 @@ export default function Admin() {
           <Stat valor={Math.max(0, libres)} etiqueta="Sin asignar" />
           <Stat valor={fmtEuros(facturacion)} etiqueta="Cuota mensual" nota="Suma de mínimos" />
         </section>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            onClick={() => void revisarCobros()}
+            className="rounded-[3px] border border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink hover:bg-paper"
+          >
+            Revisar cobros
+          </button>
+          <button
+            onClick={() => setNuevo((v) => !v)}
+            className="rounded-[3px] border border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink hover:bg-paper"
+          >
+            Crear local
+          </button>
+          <a
+            href="#llaveros"
+            className="rounded-[3px] border border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink hover:bg-paper"
+          >
+            Pedidos por enviar
+          </a>
+          <a
+            href="#auditoria"
+            className="rounded-[3px] border border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink hover:bg-paper"
+          >
+            Auditoría
+          </a>
+        </div>
 
         <p className="mt-3 text-[11.5px] text-muted">
           Acción rápida:{' '}
@@ -538,7 +566,7 @@ export default function Admin() {
             </div>
           )}
 
-          <div className="mb-3 flex items-center justify-between gap-3">
+          <div id="cobros" className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-[10.5px] leading-relaxed text-faint">
               El barrido de cobros corre solo cada día a las 6:00.
             </p>

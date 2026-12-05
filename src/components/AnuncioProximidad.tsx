@@ -36,7 +36,6 @@ export function AnuncioProximidad({ token, localSlug }: { token: string; localSl
       slug: anuncio.slug,
       origen: 'publicidad',
       anunciante: localSlug,
-      sesion: sesionEscaparate(),
     });
   }, [anuncio, localSlug]);
 
