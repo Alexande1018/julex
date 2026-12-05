@@ -33,17 +33,39 @@ El merge debe coordinarse con la aplicación de 0055, 0056 y 0057.
 - `entre_colegas_madurar()` no libera las marcadas para revisión.
 - `admin_resumen()`: agregados para la cabina del administrador.
 
-## Orden y forma segura de aplicar (después del merge)
+## ⚠️ `aplicar_todo.sql` NO es el mecanismo de upgrade
 
-1. Revisar el diff final de las tres migraciones y `supabase/aplicar_todo.sql`.
-2. Confirmar backup/PITR del proyecto (hoy no verificado) o exportar un dump.
-3. Aplicar en una sola transacción, con el script ya existente:
-   `DATABASE_URL="postgresql://..." node scripts/aplicar-sql.mjs supabase/aplicar_todo.sql`
-   (o pegar el contenido en el SQL Editor de Supabase).
-4. Verificar con las consultas de abajo.
-5. Si algo falla, ejecutar el rollback (abajo) y restaurar backup si hiciera falta.
+`supabase/aplicar_todo.sql` junta **todas** las migraciones (60) y sirve para
+**instalar una base limpia** (proyecto nuevo, staging desde cero). Ejecutarlo
+sobre producción **vuelve a aplicar las migraciones históricas**: el esquema
+base ya existe y muchas no son idempotentes (ALTER, DROP, triggers, políticas),
+así que puede fallar a mitad y dejar el esquema inconsistente.
 
-## Verificación después de aplicar
+En producción se aplican **solo los ficheros incrementales**, uno a uno y en orden.
+
+## Orden y forma segura de aplicar (solo los incremental 0057–0060)
+
+> No ejecutar todavía: pendiente de revisión del diff y de aprobación explícita.
+
+Por cada fichero, en este orden: `0057_arreglos_2026_12_05.sql`,
+`0058_alta_y_consentimiento_2026_12_05.sql`,
+`0059_cita_consentimiento_y_sesion.sql`,
+`0060_autorreferencia_y_resumen.sql`.
+
+1. **Antes de empezar**: confirmar backup/PITR del proyecto (hoy no verificado)
+   o `pg_dump` del esquema. Anotar el estado actual (ver consultas de abajo).
+2. **Revisar el diff** del fichero concreto que se va a aplicar.
+3. **Aplicar solo ese fichero** con el script, que acepta cualquier .sql:
+   `DATABASE_URL="postgresql://..." node scripts/aplicar-sql.mjs supabase/migrations/0057_arreglos_2026_12_05.sql`
+   (o pegar el contenido de ese único fichero en el SQL Editor de Supabase).
+4. **Verificar entre pasos** con las consultas de abajo; si el paso falla, parar,
+   inspeccionar qué quedó a medias y **no** volver a ejecutar el mismo fichero a
+   ciegas: comprobar primero si el objeto ya existe.
+5. Repetir 2–4 con el siguiente fichero.
+6. Si algo deja el esquema inconsistente, usar el rollback de abajo y, si hace
+   falta, restaurar el backup.
+
+## Verificación después de aplicar## Verificación después de aplicar
 
 ```sql
 select proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -62,6 +84,9 @@ select tgname from pg_trigger where not tgisinternal
 ```
 
 ## Rollback (solo si hay que deshacer; perdería los consentimientos nuevos)
+
+Se puede deshacer por pasos, empezando por el último fichero aplicado. No borra
+el esquema base: solo los objetos que añaden 0057–0060.
 
 ```sql
 drop trigger if exists validar_sesion_escaparate on public.escaparate_eventos;
