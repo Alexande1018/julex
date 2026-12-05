@@ -589,6 +589,7 @@ export default function Admin() {
             </section>
           )}
 
+          <span id="bajas" className="block h-0 scroll-mt-16" aria-hidden="true" />
           {peticiones.length > 0 && (
             <section className="mb-5">
               <div className="flex items-baseline justify-between">

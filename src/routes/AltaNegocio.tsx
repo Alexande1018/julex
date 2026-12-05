@@ -132,8 +132,23 @@ export default function AltaNegocio() {
         password: form.password,
       });
       if (entra) {
-        toast('La cuenta se creó, pero no se pudo iniciar sesión. Entra y activa el pago en Ajustes.', 'aviso');
-        window.location.href = '/barbero/ajustes';
+        // El alta deja el correo sin confirmar y el local inactivo. Se manda
+        // un enlace de acceso que también confirma el correo; al abrirlo, el
+        // trigger activa el local. Si el SMTP de Supabase no está configurado,
+        // el error se dice tal cual (no se inventa que se ha enviado).
+        const { error: enlace } = await supabase.auth.signInWithOtp({
+          email: alta.email,
+          options: {
+            shouldCreateUser: false,
+            emailRedirectTo: `${window.location.origin}/barbero/ajustes`,
+          },
+        });
+        if (enlace) {
+          toast('La cuenta se creó, pero no se pudo enviar el correo de confirmación. Revisa el SMTP de Supabase.', 'aviso');
+        } else {
+          toast('Te hemos enviado un correo para confirmar la cuenta. Al abrirlo se activa el local y entras.', 'ok');
+        }
+        window.location.href = '/barbero/login?confirmar=1';
         return;
       }
 

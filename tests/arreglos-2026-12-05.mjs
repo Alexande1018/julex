@@ -177,10 +177,31 @@ async function main() {
 
   /* 6) Sesión del Escaparate: sin secreto no rompe; con secreto firma */
   const sesionSin = (await db.query(`select public.escaparate_sesion() as s`)).rows[0].s;
-  ok(typeof sesionSin === 'string' && sesionSin.startsWith('anon-'), 'Sin secreto devuelve testigo anónimo', sesionSin);
+  ok(/^[0-9a-f]{32}$/.test(sesionSin), 'Sin secreto también emite testigo de servidor', sesionSin);
   await db.query(`select set_config('app.escaparate_secret', 'secreto-de-prueba-1234', false)`);
   const sesionCon = (await db.query(`select public.escaparate_sesion() as s`)).rows[0].s;
-  ok(/^[0-9a-f]{64}\.[0-9a-f-]{36}$/.test(sesionCon), 'Con secreto devuelve hmac y id', sesionCon);
+  ok(/^[0-9a-f]{32}$/.test(sesionCon), 'Con secreto emite testigo de servidor', sesionCon);
+
+
+  /* 2) Cita + consentimiento en una transacción */
+  const citaAtomica = await db.query(`select public.solicitar_cita_con_consentimiento(
+      'local-a', 'dddddddd-0000-0000-0000-000000000001',
+      now() + interval '20 days', 'Cliente Atómico', '600999888',
+      null, 'web', null, null, '2026-12-05') as id`);
+  const cid = citaAtomica.rows[0].id;
+  const filaAtomica = (await db.query(`select count(*)::int as n from public.clientes_consentimiento
+      where cliente_id = (select cliente_id from public.citas where id = $1) and tipo = 'datos'`, [cid])).rows[0];
+  ok(!!cid && filaAtomica.n >= 1, 'La cita y el consentimiento se guardan juntos', JSON.stringify(filaAtomica));
+
+  /* 4) Sesión del Escaparate emitida y validada */
+  const sesion = (await db.query(`select public.escaparate_sesion() as s`)).rows[0].s;
+  ok(/^[0-9a-f]{32}$/.test(sesion), 'El servidor emite una sesión de 32 hex', sesion);
+  const evento = await db.query(`insert into public.escaparate_eventos (barberia_id, tipo, sesion)
+      values ($1, 'visita', $2) returning sesion`, [A, sesion]);
+  ok(evento.rows[0].sesion === sesion, 'La sesión emitida se acepta', evento.rows[0].sesion);
+  const eventoFalso = await db.query(`insert into public.escaparate_eventos (barberia_id, tipo, sesion)
+      values ($1, 'visita', 'sesion-inventada') returning sesion`, [A]);
+  ok(eventoFalso.rows[0].sesion === '', 'Una sesión inventada se descarta', JSON.stringify(eventoFalso.rows[0]));
 
   await db.close();
 }
