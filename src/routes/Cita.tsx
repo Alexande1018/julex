@@ -1,15 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Bell, Check, Loader2, MapPin, Phone } from 'lucide-react';
-import {
-  cargarDestinoReserva,
-  huecosPublicos,
-  pedirCita,
-  pedirEspera,
-  pinDeSesion,
-  recordarPin,
-  type LocalPublico,
-} from '../lib/publico';
+import { cargarDestinoReserva, huecosPublicos, pedirCita, pedirEspera, pinDeSesion, recordarPin, type LocalPublico, } from '../lib/publico';
 import {
   addDays,
   etiquetaDia,
@@ -79,6 +71,7 @@ export default function Cita() {
   const [preferencia, setPreferencia] = useState<'cualquiera' | 'manana' | 'tarde'>('cualquiera');
   const [ventana, setVentana] = useState<'dia' | 'semana' | 'quincena' | 'siempre'>('semana');
   const [enviandoEspera, setEnviandoEspera] = useState(false);
+  const [aceptaEspera, setAceptaEspera] = useState(false);
 
   /* Quién reserva: el local, y el cliente si viene de su tarjeta. */
   useEffect(() => {
@@ -208,6 +201,10 @@ export default function Cita() {
 
   const apuntarEspera = async () => {
     if (!servicio || enviandoEspera) return;
+    if (!aceptaEspera) {
+      toast('Marca que aceptas que te avisen para apuntarte.', 'aviso');
+      return;
+    }
     const tel = cliente ? destino?.telefono || telefono : telefono;
     if (!cliente && !nombre.trim()) {
       toast('Escribe tu nombre para poder avisarte.', 'aviso');
@@ -237,6 +234,7 @@ export default function Cita() {
         nombre: cliente ? destino?.cliente ?? nombre : nombre,
         telefono: tel,
         token: destino?.token,
+        consentVersion: aceptaEspera ? '2026-12-05' : undefined,
       });
       setEsperaHecha(r.puesto);
       setEsperaAbierta(false);
@@ -262,6 +260,7 @@ export default function Cita() {
         origen: destino?.token ? (desdeLlavero ? 'llavero' : 'qr') : 'web',
         pin,
         barberoId,
+        consentVersion: acepta ? '2026-12-05' : undefined,
       });
       if (esEscaparate) {
         void registrarEvento({
@@ -605,10 +604,16 @@ export default function Cita() {
                   />
                 )}
 
+                <CheckBox checked={aceptaEspera} onChange={setAceptaEspera}>
+                  Acepto que el negocio me avise por teléfono si queda un hueco.{' '}
+                  <a href="/legal#datos" target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                    Leer
+                  </a>
+                </CheckBox>
                 <Btn
                   t="md"
                   className="w-full"
-                  disabled={enviandoEspera}
+                  disabled={enviandoEspera || !aceptaEspera}
                   onClick={() => void apuntarEspera()}
                 >
                   {enviandoEspera ? <Loader2 size={13} className="animate-spin" /> : null}

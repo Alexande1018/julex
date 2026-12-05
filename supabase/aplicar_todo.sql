@@ -12105,3 +12105,771 @@ $$;
 
 revoke all on function public.recepcion_requisitos(uuid) from public, anon;
 grant execute on function public.recepcion_requisitos(uuid) to authenticated, service_role;
+
+-- ---------- 0057_arreglos_2026_12_05.sql ----------
+
+-- ============================================================
+-- JULEX · arreglos del 2026-12-05 (backend)
+--
+-- 8) Una sola cifra de llaveros incluidos en el alta: 10.
+-- 4) Vincular llavero solo a un cliente del mismo local.
+-- 5) Auditoría de suscripciones, llaveros y pedidos, y de las
+--    acciones automáticas (sin auth.uid()).
+-- 2) Consentimiento real de cita con versión y fecha.
+-- 7) Códigos de recomendación con entropía criptográfica.
+-- ============================================================
+
+-- 8) La oferta es 10 llaveros. La función y el alta deben decir lo mismo.
+create or replace function public.llaveros_incluidos_alta()
+returns int language sql immutable as $$
+  select 10;
+$$;
+
+create or replace function public.reconciliar_cargos_llaveros()
+returns void language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  insert into cargos_llavero (barberia_id, llavero_id, importe, nota)
+  select t.barberia_id, t.id, public.precio_llavero_extra(),
+         'Llavero adicional a los 10 del alta'
+    from (
+      select l.id, l.barberia_id,
+             row_number() over (partition by l.barberia_id order by l.creado_en, l.id) as rn
+        from llaveros l
+    ) t
+   where t.rn > public.llaveros_incluidos_alta()
+     and not exists (select 1 from cargos_llavero c where c.llavero_id = t.id)
+  on conflict do nothing;
+end;
+$$;
+
+-- 4) Vincular un llavero comprobando que el cliente es del mismo local.
+--    La política de `llaveros` solo miraba el barberia_id del llavero.
+create or replace function public.vincular_llavero(p_token text, p_cliente uuid)
+returns uuid language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_local  uuid := public.mi_barberia();
+  v_ll     uuid;
+  v_estado text;
+begin
+  if v_local is null then raise exception 'sin_local'; end if;
+
+  select id, estado into v_ll, v_estado
+    from public.llaveros
+   where token = p_token and barberia_id = v_local
+   for update;
+
+  if v_ll is null then raise exception 'llavero_no_encontrado'; end if;
+  if v_estado <> 'sin_asignar' then raise exception 'llavero_ya_asignado'; end if;
+
+  if not exists (
+    select 1 from public.clientes
+     where id = p_cliente and barberia_id = v_local
+  ) then
+    raise exception 'cliente_de_otro_local';
+  end if;
+
+  update public.llaveros
+     set estado = 'activo', cliente_id = p_cliente, asignado_en = now()
+   where id = v_ll;
+  return v_ll;
+end;
+$$;
+
+revoke all on function public.vincular_llavero(text, uuid) from public;
+grant execute on function public.vincular_llavero(text, uuid) to authenticated;
+
+-- 5) Auditoría: también lo automático (webhook sin auth.uid()) y las
+--    tablas que mueven dinero o llaveros.
+create or replace function public.auditar_barberia()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if (auth.uid() is null or public.soy_admin()) and (
+    new.estado_cobro      is distinct from old.estado_cobro or
+    new.activo            is distinct from old.activo or
+    new.proximo_pago      is distinct from old.proximo_pago or
+    new.suspension_manual is distinct from old.suspension_manual
+  ) then
+    insert into public.admin_auditoria (actor, accion, objetivo, detalle)
+    values (
+      auth.uid(),
+      'barberia',
+      new.id::text,
+      jsonb_build_object(
+        'antes', jsonb_build_object(
+          'estado_cobro', old.estado_cobro,
+          'activo', old.activo,
+          'proximo_pago', old.proximo_pago
+        ),
+        'despues', jsonb_build_object(
+          'estado_cobro', new.estado_cobro,
+          'activo', new.activo,
+          'proximo_pago', new.proximo_pago
+        )
+      )
+    );
+  end if;
+  return new;
+end;
+$$;
+
+create or replace function public.auditar_cambio()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_antes   jsonb;
+  v_despues jsonb;
+  v_id      text;
+begin
+  if tg_op in ('UPDATE', 'DELETE') then
+    v_antes := to_jsonb(old) - 'token';
+  end if;
+  if tg_op in ('INSERT', 'UPDATE') then
+    v_despues := to_jsonb(new) - 'token';
+  end if;
+
+  v_id := coalesce(
+    v_despues->>'id', v_antes->>'id',
+    v_despues->>'barberia_id', v_antes->>'barberia_id', ''
+  );
+
+  insert into public.admin_auditoria (actor, accion, objetivo, detalle)
+  values (
+    auth.uid(),
+    lower(tg_table_name),
+    left(v_id, 80),
+    jsonb_build_object('op', tg_op, 'antes', v_antes, 'despues', v_despues)
+  );
+  return null;
+end;
+$$;
+
+drop trigger if exists auditar_suscripciones on public.suscripciones;
+create trigger auditar_suscripciones
+  after insert or update or delete on public.suscripciones
+  for each row execute function public.auditar_cambio();
+
+drop trigger if exists auditar_llaveros on public.llaveros;
+create trigger auditar_llaveros
+  after insert or update or delete on public.llaveros
+  for each row execute function public.auditar_cambio();
+
+drop trigger if exists auditar_pedidos_llavero on public.pedidos_llavero;
+create trigger auditar_pedidos_llavero
+  after insert or update or delete on public.pedidos_llavero
+  for each row execute function public.auditar_cambio();
+
+-- 2) Consentimiento con versión, fecha e IP. La cita la crea
+--    solicitar_cita(); aquí queda la prueba de lo que aceptó el cliente.
+create table if not exists public.clientes_consentimiento (
+  id          bigserial primary key,
+  barberia_id uuid not null references public.barberias (id) on delete cascade,
+  cliente_id  uuid references public.clientes (id) on delete set null,
+  tipo        text not null check (tipo in ('datos', 'avisos', 'marketing')),
+  version     text not null default '',
+  aceptado    boolean not null default true,
+  ip          text not null default '',
+  creado_en   timestamptz not null default now()
+);
+
+create index if not exists clientes_consentimiento_cliente_idx
+  on public.clientes_consentimiento (cliente_id, creado_en desc);
+create index if not exists clientes_consentimiento_barberia_idx
+  on public.clientes_consentimiento (barberia_id, creado_en desc);
+
+alter table public.clientes_consentimiento enable row level security;
+
+drop policy if exists "el local lee sus consentimientos" on public.clientes_consentimiento;
+create policy "el local lee sus consentimientos" on public.clientes_consentimiento
+  for select to authenticated
+  using (barberia_id = public.mi_barberia() or public.soy_admin());
+
+create or replace function public.registrar_consentimiento(
+  p_slug      text,
+  p_cliente   uuid,
+  p_tipo      text,
+  p_version   text,
+  p_aceptado  boolean default true
+) returns bigint language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_local uuid;
+  v_id    bigint;
+begin
+  perform public.limitar_peticion('consent:' || public.ip_peticion(), 60, 60);
+
+  select id into v_local from public.barberias where slug = p_slug and activo;
+  if v_local is null then raise exception 'local_no_encontrado'; end if;
+  if p_tipo not in ('datos', 'avisos', 'marketing') then raise exception 'tipo_no_valido'; end if;
+  if not exists (
+    select 1 from public.clientes where id = p_cliente and barberia_id = v_local
+  ) then
+    raise exception 'cliente_de_otro_local';
+  end if;
+
+  insert into public.clientes_consentimiento
+    (barberia_id, cliente_id, tipo, version, aceptado, ip)
+  values
+    (v_local, p_cliente, p_tipo, left(coalesce(p_version, ''), 40),
+     coalesce(p_aceptado, true), left(coalesce(public.ip_peticion(), ''), 60))
+  returning id into v_id;
+
+  return v_id;
+end;
+$$;
+
+revoke all on function public.registrar_consentimiento(text, uuid, text, text, boolean) from public;
+grant execute on function public.registrar_consentimiento(text, uuid, text, text, boolean) to anon, authenticated;
+
+-- 7) Código de recomendación con bytes de uuid, no con random().
+create or replace function public.entre_colegas_codigo_nuevo()
+returns text language plpgsql volatile
+set search_path = public, pg_temp as $$
+declare
+  v_codigo text;
+  v_bytes  bytea;
+  i int;
+begin
+  for i in 1..30 loop
+    v_bytes := decode(md5(gen_random_uuid()::text), 'hex');
+    select string_agg(
+             substr('ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
+                    (get_byte(v_bytes, g - 1) % 32) + 1, 1),
+             '' order by g)
+      into v_codigo
+      from generate_series(1, 6) g;
+
+    if not exists (
+      select 1 from public.barberias
+       where upper(codigo_recomendacion) = v_codigo
+    ) then
+      return v_codigo;
+    end if;
+  end loop;
+  raise exception 'sin_codigo_disponible';
+end;
+$$;
+
+revoke all on function public.entre_colegas_codigo_nuevo() from public;
+
+-- ---------- 0058_alta_y_consentimiento_2026_12_05.sql ----------
+
+-- ============================================================
+-- JULEX · arreglos del 2026-12-05 (parte 2)
+--
+-- 1) El alta no confirma el correo ni activa el local: nace
+--    inactivo hasta que el usuario confirma de verdad.
+-- 2) Consentimiento de cita y de lista de espera.
+-- 3) Lista de espera: casilla explícita y verificación preparada
+--    (sin proveedor OTP configurado; deshabilitada).
+-- 6) Sesión del Escaparate firmada si hay secreto; si no, no rompe.
+-- ============================================================
+
+-- La firma con 13 parámetros quedó obsoleta al añadirse el referido.
+drop function if exists public.crear_alta_publica(
+  text, text, text, text, public.tipo_negocio, text, text, text, text, text, text, text, int);
+
+create or replace function public.crear_alta_publica(
+  p_nombre      text,
+  p_slug        text,
+  p_email       text,
+  p_password    text,
+  p_tipo        tipo_negocio default 'barberia',
+  p_domicilio   text default '',
+  p_correo      text default '',
+  p_direccion   text default '',
+  p_cp          text default '',
+  p_ciudad      text default '',
+  p_provincia   text default '',
+  p_telefono    text default '',
+  p_llaveros    int default 10,
+  p_ref         text default null
+) returns json language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_uid      uuid := gen_random_uuid();
+  v_barberia uuid;
+  v_slug     text;
+  v_email    text := lower(trim(p_email));
+  v_llaveros int := greatest(10, least(200, coalesce(p_llaveros, 10)));
+  v_prefijo  text;
+  v_ref      public.barberias%rowtype;
+  v_cfg      public.entre_colegas_config%rowtype;
+  v_recomendacion uuid;
+  v_ref_codigo text;
+begin
+  perform public.limitar_peticion('alta:ip:' || public.ip_peticion(), 5, 60);
+  perform public.limitar_peticion('alta:email:' || v_email, 3, 1440);
+
+  if length(trim(p_nombre)) < 2 then raise exception 'nombre_invalido'; end if;
+  if length(trim(p_password)) < 8 then raise exception 'password_corta'; end if;
+  if v_email !~ '^[^@\s]+@[^@\s]+\.[a-z]{2,}$' then raise exception 'email_invalido'; end if;
+  if length(trim(p_direccion)) < 5 or length(trim(p_ciudad)) < 2 then
+    raise exception 'direccion_incompleta';
+  end if;
+  if exists (select 1 from auth.users where email = v_email) then
+    raise exception 'email_en_uso';
+  end if;
+
+  v_slug := lower(regexp_replace(trim(p_slug), '[^a-zA-Z0-9]+', '-', 'g'));
+  v_slug := trim(both '-' from v_slug);
+  if length(v_slug) < 2 then raise exception 'slug_invalido'; end if;
+  if exists (select 1 from barberias where slug = v_slug) then
+    v_slug := v_slug || '-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 4);
+  end if;
+
+  insert into auth.users (
+    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    created_at, updated_at, raw_app_meta_data, raw_user_meta_data,
+    is_sso_user, is_anonymous, confirmation_token, recovery_token, email_change,
+    email_change_token_new, email_change_token_current, phone_change,
+    phone_change_token, reauthentication_token)
+  values (
+    '00000000-0000-0000-0000-000000000000', v_uid, 'authenticated', 'authenticated',
+    v_email, extensions.crypt(p_password, extensions.gen_salt('bf')), null, now(), now(),
+    '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb,
+    false, false, '', '', '', '', '', '', '', '');
+
+  insert into auth.identities (id, user_id, identity_data, provider, provider_id, last_sign_in_at, created_at, updated_at)
+  values (gen_random_uuid(), v_uid,
+          jsonb_build_object('sub', v_uid::text, 'email', v_email),
+          'email', v_uid::text, now(), now(), now());
+
+  insert into barberias (
+    nombre, slug, color, tipo, domicilio_legal, correo_legal,
+    direccion_envio, cp_envio, ciudad_envio, provincia_envio, telefono_contacto, activo
+  ) values (
+    trim(p_nombre), v_slug, '#3E4A35', p_tipo,
+    trim(coalesce(p_domicilio, '')), trim(coalesce(p_correo, '')),
+    trim(p_direccion), trim(coalesce(p_cp, '')), trim(p_ciudad),
+    trim(coalesce(p_provincia, '')), trim(coalesce(p_telefono, '')), false
+  ) returning id into v_barberia;
+
+  insert into barberos (id, barberia_id, nombre, rol)
+  values (v_uid, v_barberia, trim(p_nombre), 'dueno');
+
+  perform public.sembrar_local(v_barberia, p_tipo);
+
+  insert into horarios (barberia_id, dia_semana, abre, cierra)
+  select v_barberia, d, '10:00', '20:00' from generate_series(0, 6) as d;
+
+  v_prefijo := upper(substr(regexp_replace(v_slug, '[^a-z0-9]', '', 'g'), 1, 3));
+
+  insert into llaveros (barberia_id, token, codigo_corto, lote, estado)
+  select v_barberia,
+         substr(replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''), 1, 12),
+         v_prefijo || '-' || lpad(g::text, 3, '0'),
+         'alta',
+         'sin_asignar'
+    from generate_series(1, v_llaveros) g;
+
+  update barberias
+     set estado_cobro = 'pendiente',
+         proximo_pago = current_date - 1
+   where id = v_barberia;
+
+  -- Atribución de la invitación. Un código inválido no bloquea el alta:
+  -- simplemente no hay recomendación.
+  v_ref_codigo := upper(trim(coalesce(p_ref, '')));
+  if v_ref_codigo <> '' then
+    select * into v_ref from public.barberias
+     where upper(codigo_recomendacion) = v_ref_codigo
+       and activo
+     limit 1;
+
+    select * into v_cfg from public.entre_colegas_config where id;
+
+    if v_ref.id is not null
+       and v_cfg.activo
+       and v_ref.id <> v_barberia
+       -- No se permite recomendar el mismo negocio con otro correo/teléfono.
+       and (
+         coalesce(regexp_replace(v_ref.telefono_contacto, '\D', '', 'g'), '') = ''
+         or regexp_replace(v_ref.telefono_contacto, '\D', '', 'g')
+            <> regexp_replace(coalesce(p_telefono, ''), '\D', '', 'g')
+       )
+       and (
+         coalesce(lower(v_ref.correo_legal), '') = ''
+         or lower(v_ref.correo_legal) <> v_email
+       )
+       and not exists (
+         select 1 from public.entre_colegas_recomendaciones
+          where recomendado_id = v_barberia
+       )
+    then
+      insert into public.entre_colegas_recomendaciones
+        (recomendador_id, recomendado_id, recomendado_nombre, codigo, origen,
+         estado, llaveros, dias_validacion)
+      values
+        (v_ref.id, v_barberia, trim(p_nombre), v_ref_codigo, 'recomendacion',
+         'pendiente', v_cfg.llaveros_por_recomendacion, v_cfg.dias_validacion)
+      returning id into v_recomendacion;
+    end if;
+  end if;
+
+  return json_build_object(
+    'barberia_id', v_barberia,
+    'slug', v_slug,
+    'email', v_email,
+    'llaveros', v_llaveros,
+    'recomendacion', v_recomendacion is not null
+  );
+end;
+$$;
+-- 1) Activar el local solo cuando el correo quede confirmado.
+create or replace function public.activar_local_al_confirmar()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if new.email_confirmed_at is not null and old.email_confirmed_at is null then
+    update public.barberias b
+       set activo = true
+      from public.barberos e
+     where e.id = new.id
+       and b.id = e.barberia_id
+       and b.activo = false;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists activar_local_al_confirmar on auth.users;
+create trigger activar_local_al_confirmar
+  after update of email_confirmed_at on auth.users
+  for each row execute function public.activar_local_al_confirmar();
+
+-- 2) Consentimiento de la cita, a partir del id de la cita.
+create or replace function public.registrar_consentimiento_cita(
+  p_cita    uuid,
+  p_version text default ''
+) returns bigint language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_barberia uuid;
+  v_cliente  uuid;
+  v_id       bigint;
+begin
+  perform public.limitar_peticion('consent:cita:' || public.ip_peticion(), 60, 60);
+
+  select barberia_id, cliente_id into v_barberia, v_cliente
+    from public.citas where id = p_cita;
+  if v_barberia is null then raise exception 'cita_no_encontrada'; end if;
+
+  insert into public.clientes_consentimiento
+    (barberia_id, cliente_id, tipo, version, aceptado, ip)
+  values
+    (v_barberia, v_cliente, 'datos', left(coalesce(p_version, ''), 40), true,
+     left(coalesce(public.ip_peticion(), ''), 60))
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+revoke all on function public.registrar_consentimiento_cita(uuid, text) from public;
+grant execute on function public.registrar_consentimiento_cita(uuid, text) to anon, authenticated;
+
+-- 3) Lista de espera: casilla explícita y verificación preparada.
+alter table public.lista_espera
+  add column if not exists cons_avisos boolean not null default false;
+alter table public.lista_espera
+  add column if not exists verificado_en timestamptz;
+
+create or replace function public.registrar_consentimiento_espera(
+  p_espera  uuid,
+  p_version text default ''
+) returns bigint language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_barberia uuid;
+  v_cliente  uuid;
+  v_id       bigint;
+begin
+  perform public.limitar_peticion('consent:espera:' || public.ip_peticion(), 30, 60);
+
+  select barberia_id, cliente_id into v_barberia, v_cliente
+    from public.lista_espera where id = p_espera;
+  if v_barberia is null then raise exception 'espera_no_encontrada'; end if;
+
+  update public.lista_espera set cons_avisos = true where id = p_espera;
+
+  insert into public.clientes_consentimiento
+    (barberia_id, cliente_id, tipo, version, aceptado, ip)
+  values
+    (v_barberia, v_cliente, 'avisos', left(coalesce(p_version, ''), 40), true,
+     left(coalesce(public.ip_peticion(), ''), 60))
+  returning id into v_id;
+  return v_id;
+end;
+$$;
+
+revoke all on function public.registrar_consentimiento_espera(uuid, text) from public;
+grant execute on function public.registrar_consentimiento_espera(uuid, text) to anon, authenticated;
+
+-- 6) Sesión del Escaparate: firmada si hay secreto; si no, testigo anónimo.
+create or replace function public.escaparate_sesion()
+returns text language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  v_secreto text := current_setting('app.escaparate_secret', true);
+  v_id      text := gen_random_uuid()::text;
+begin
+  perform public.limitar_peticion('escaparate:sesion:' || public.ip_peticion(), 30, 60);
+
+  -- Sin secreto configurado no se rompe: se devuelve un testigo anónimo
+  -- y la deduplicación sigue funcionando por id.
+  if v_secreto is null or length(v_secreto) < 16 then
+    return 'anon-' || v_id;
+  end if;
+
+  return encode(extensions.hmac(v_id, v_secreto, 'sha256'), 'hex') || '.' || v_id;
+end;
+$$;
+
+revoke all on function public.escaparate_sesion() from public;
+grant execute on function public.escaparate_sesion() to anon, authenticated;
+
+-- ---------- 0059_cita_consentimiento_y_sesion.sql ----------
+
+-- ============================================================
+-- JULEX · arreglos del 2026-12-05 (parte 3)
+-- 2) Cita + consentimiento en una sola transacción.
+-- 4) Sesión del Escaparate emitida y validada en servidor.
+-- ============================================================
+
+create or replace function public.solicitar_cita_con_consentimiento(
+  p_slug      text,
+  p_servicio  uuid,
+  p_inicio    timestamptz,
+  p_nombre    text,
+  p_telefono  text,
+  p_token     text default null,
+  p_origen    origen_cita default 'web',
+  p_pin       text default null,
+  p_barbero   uuid default null,
+  p_version   text default ''
+) returns uuid language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_cita     uuid;
+  v_barberia uuid;
+  v_cliente  uuid;
+begin
+  -- Si el consentimiento falla, la cita se deshace: misma transacción.
+  v_cita := public.solicitar_cita(
+    p_slug, p_servicio, p_inicio, p_nombre, p_telefono, p_token, p_origen,
+    p_pin, p_barbero);
+
+  select barberia_id, cliente_id into v_barberia, v_cliente
+    from public.citas where id = v_cita;
+
+  insert into public.clientes_consentimiento
+    (barberia_id, cliente_id, tipo, version, aceptado, ip)
+  values
+    (v_barberia, v_cliente, 'datos', left(coalesce(p_version, ''), 40), true,
+     left(coalesce(public.ip_peticion(), ''), 60));
+
+  return v_cita;
+end;
+$$;
+
+revoke all on function public.solicitar_cita_con_consentimiento(text, uuid, timestamptz, text, text, text, origen_cita, text, uuid, text) from public;
+grant execute on function public.solicitar_cita_con_consentimiento(text, uuid, timestamptz, text, text, text, origen_cita, text, uuid, text) to anon, authenticated;
+
+-- 4) La sesión del Escaparate la emite el servidor y se valida contra una
+--    tabla. No cabe una firma larga en la columna (límite 40), así que el
+--    testigo es un id de 32 hex que solo existe si lo emitió esta función.
+create table if not exists public.escaparate_sesiones (
+  sesion     text primary key check (length(sesion) <= 40),
+  creado_en  timestamptz not null default now()
+);
+alter table public.escaparate_sesiones enable row level security;
+
+create or replace function public.escaparate_sesion()
+returns text language plpgsql volatile security definer set search_path = public, pg_temp as $$
+declare
+  v_id     text := replace(gen_random_uuid()::text, '-', '');
+  v_secreto text := current_setting('app.escaparate_secret', true);
+  v_sesion text;
+begin
+  perform public.limitar_peticion('escaparate:sesion:' || public.ip_peticion(), 30, 60);
+
+  -- Con secreto se firma; sin él sigue siendo un id aleatorio emitido aquí.
+  v_sesion := left(
+    encode(extensions.hmac(v_id, coalesce(v_secreto, 'sin-secreto'), 'sha256'), 'hex'),
+    32
+  );
+
+  insert into public.escaparate_sesiones (sesion) values (v_sesion)
+  on conflict (sesion) do nothing;
+
+  return v_sesion;
+end;
+$$;
+
+revoke all on function public.escaparate_sesion() from public;
+grant execute on function public.escaparate_sesion() to anon, authenticated;
+
+create or replace function public.validar_sesion_escaparate()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if new.sesion is null or new.sesion = '' then
+    return new;
+  end if;
+
+  if not exists (
+    select 1 from public.escaparate_sesiones where sesion = new.sesion
+  ) then
+    -- Una sesión que no emitió el servidor no cuenta: se guarda el evento
+    -- sin sesión (la columna es NOT NULL), para no perder la métrica.
+    new.sesion := '';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists validar_sesion_escaparate on public.escaparate_eventos;
+create trigger validar_sesion_escaparate
+  before insert on public.escaparate_eventos
+  for each row execute function public.validar_sesion_escaparate();
+
+-- ---------- 0060_autorreferencia_y_resumen.sql ----------
+
+-- ============================================================
+-- JULEX · arreglos del 2026-12-05 (parte 4)
+-- 7) Autorreferencia: si la identidad del propietario coincide
+--    (NIF, correo legal, teléfono o email de acceso), la recompensa
+--    se marca para revisión en vez de darse por buena.
+--    El pago confirmado sigue siendo requisito.
+-- 5) Resumen agregado para la cabina del administrador.
+-- ============================================================
+
+create or replace function public.marcar_autorreferencia()
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  v_motivo text := '';
+begin
+  if new.recomendado_id is null or new.recomendado_id = new.recomendador_id then
+    return new;
+  end if;
+
+  if exists (
+    select 1 from public.barberias a, public.barberias b
+     where a.id = new.recomendador_id and b.id = new.recomendado_id
+       and a.nif is not null and b.nif is not null
+       and length(trim(a.nif)) >= 5 and lower(trim(a.nif)) = lower(trim(b.nif))
+  ) then
+    v_motivo := 'mismo NIF';
+  elsif exists (
+    select 1 from public.barberias a, public.barberias b
+     where a.id = new.recomendador_id and b.id = new.recomendado_id
+       and a.correo_legal is not null and b.correo_legal is not null
+       and lower(trim(a.correo_legal)) = lower(trim(b.correo_legal))
+  ) then
+    v_motivo := 'mismo correo legal';
+  elsif exists (
+    select 1 from public.barberias a, public.barberias b
+     where a.id = new.recomendador_id and b.id = new.recomendado_id
+       and regexp_replace(coalesce(a.telefono_contacto, ''), '\D', '', 'g') <> ''
+       and regexp_replace(coalesce(a.telefono_contacto, ''), '\D', '', 'g')
+           = regexp_replace(coalesce(b.telefono_contacto, ''), '\D', '', 'g')
+  ) then
+    v_motivo := 'mismo teléfono';
+  elsif exists (
+    select 1
+      from auth.users ua
+      join public.barberos ea on ea.id = ua.id
+      join auth.users ub on lower(ub.email) = lower(ua.email)
+      join public.barberos eb on eb.id = ub.id
+     where ea.barberia_id = new.recomendador_id
+       and eb.barberia_id = new.recomendado_id
+  ) then
+    v_motivo := 'mismo email de acceso';
+  end if;
+
+  if v_motivo <> '' then
+    new.revisar := true;
+    new.revisar_motivo := 'Posible autorreferencia: ' || v_motivo;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists marcar_autorreferencia on public.entre_colegas_recomendaciones;
+create trigger marcar_autorreferencia
+  before insert on public.entre_colegas_recomendaciones
+  for each row execute function public.marcar_autorreferencia();
+
+-- Una recomendación marcada para revisión no madura sola: no pasa a
+-- disponible hasta que el administrador la revise.
+create or replace function public.entre_colegas_madurar()
+returns int language plpgsql security definer
+set search_path = public, pg_temp as $$
+declare
+  r record;
+  v_activa boolean;
+  v_n int := 0;
+begin
+  for r in
+    select * from public.entre_colegas_recomendaciones
+     where estado = 'en_validacion'
+       and revisar = false
+       and disponible_en is not null
+       and disponible_en <= now()
+     order by disponible_en
+     for update skip locked
+  loop
+    select coalesce(s.estado = 'activa' and b.estado_cobro = 'al_dia', false)
+      into v_activa
+      from public.barberias b
+      left join public.suscripciones s on s.barberia_id = b.id
+     where b.id = r.recomendado_id;
+
+    if v_activa then
+      update public.entre_colegas_recomendaciones
+         set estado = 'disponible',
+             revisar = false,
+             revisar_motivo = ''
+       where id = r.id;
+
+      insert into public.entre_colegas_movimientos
+        (barberia_id, recomendacion_id, tipo, cantidad, nota)
+      values
+        (r.recomendador_id, r.id, 'disponible', r.llaveros, 'Validación superada');
+
+      v_n := v_n + 1;
+    else
+      update public.entre_colegas_recomendaciones
+         set revisar = true,
+             revisar_motivo = 'La suscripción del negocio invitado no está activa al vencer la validación.'
+       where id = r.id;
+    end if;
+  end loop;
+
+  return v_n;
+end;
+$$;
+
+revoke all on function public.entre_colegas_madurar() from public, anon, authenticated;
+grant execute on function public.entre_colegas_madurar() to service_role;
+
+-- Resumen agregado para la cabina. Solo administrador; sin teléfonos ni NIF.
+create or replace function public.admin_resumen()
+returns json language plpgsql security definer set search_path = public, pg_temp as $$
+declare v json;
+begin
+  if not public.soy_admin() then raise exception 'solo_admin'; end if;
+
+  select json_build_object(
+    'locales', (select count(*) from public.barberias),
+    'al_dia', (select count(*) from public.barberias where estado_cobro = 'al_dia'),
+    'pendientes', (select count(*) from public.barberias where estado_cobro = 'pendiente'),
+    'lectura', (select count(*) from public.barberias where estado_cobro = 'lectura'),
+    'suspendidos', (select count(*) from public.barberias where estado_cobro = 'suspendido'),
+    'mrr_estimado', (select count(*) * 25 from public.barberias where activo),
+    'mrr_confirmado', (select count(*) * 25 from public.barberias where estado_cobro = 'al_dia'),
+    'clientes', (select count(*) from public.clientes),
+    'citas_mes', (select count(*) from public.citas where inicio >= date_trunc('month', now())),
+    'citas_pendientes', (select count(*) from public.citas where estado = 'pendiente'),
+    'llaveros', (select count(*) from public.llaveros),
+    'llaveros_activos', (select count(*) from public.llaveros where estado = 'activo'),
+    'pedidos_abiertos', (select count(*) from public.pedidos_llavero where estado in ('pedido', 'enviado')),
+    'bajas_pendientes', (select count(*) from public.solicitudes_baja where estado in ('recibida', 'en_curso'))
+  ) into v;
+
+  return v;
+end;
+$$;
+
+revoke all on function public.admin_resumen() from public;
+grant execute on function public.admin_resumen() to authenticated;

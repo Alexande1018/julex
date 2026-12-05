@@ -622,6 +622,15 @@ export async function huecosPublicos(
  * lista de espera del local. Cuando se cancele una cita que le encaje, el
  * motor del local le ofrece el hueco.
  */
+/** Deja constancia del consentimiento de datos de una cita concreta. */
+export async function registrarConsentimientoCita(
+  citaId: string,
+  version = '2026-12-05',
+): Promise<void> {
+  if (!haySupabase) return;
+  await supabase!.rpc('registrar_consentimiento_cita', { p_cita: citaId, p_version: version });
+}
+
 export async function pedirEspera(input: {
   slug: string;
   servicioId: string | null;
@@ -631,11 +640,16 @@ export async function pedirEspera(input: {
   nombre: string;
   telefono: string;
   token?: string | null;
+  /** Si se indica, la espera y su consentimiento se guardan en la misma transacción. */
+  consentVersion?: string;
 }): Promise<{ esperaId: string; puesto: number }> {
   const telefono = input.telefono.replace(/\D/g, '').slice(-9);
 
   if (haySupabase) {
-    const { data, error } = await supabase!.rpc('pedir_espera', {
+    const rpc = input.consentVersion
+      ? 'pedir_espera_con_consentimiento'
+      : 'pedir_espera';
+    const { data, error } = await supabase!.rpc(rpc, {
       p_slug: input.slug,
       p_servicio: input.servicioId,
       p_desde: input.desde,
@@ -644,6 +658,7 @@ export async function pedirEspera(input: {
       p_telefono: telefono,
       p_preferencia: input.preferencia,
       p_token: input.token ?? null,
+      ...(input.consentVersion ? { p_version: input.consentVersion } : {}),
     });
     if (error) {
       const mapa: [RegExp, string][] = [
@@ -735,9 +750,14 @@ export async function pedirCita(input: {
   origen: 'qr' | 'llavero' | 'manual' | 'web' | 'asistente';
   pin?: string | null;
   barberoId?: string | null;
+  /** Si se indica, la cita y el consentimiento se guardan en la misma transacción. */
+  consentVersion?: string;
 }): Promise<string> {
   if (haySupabase) {
-    const { data, error } = await supabase!.rpc('solicitar_cita', {
+    const rpc = input.consentVersion
+      ? 'solicitar_cita_con_consentimiento'
+      : 'solicitar_cita';
+    const { data, error } = await supabase!.rpc(rpc, {
       p_slug: input.slug,
       p_servicio: input.servicioId,
       p_inicio: input.inicio.toISOString(),
@@ -747,6 +767,7 @@ export async function pedirCita(input: {
       p_origen: input.origen,
       p_pin: input.pin ?? null,
       p_barbero: input.barberoId ?? null,
+      ...(input.consentVersion ? { p_version: input.consentVersion } : {}),
     });
     if (error) {
       if (error.message.includes('horario_ocupado')) {

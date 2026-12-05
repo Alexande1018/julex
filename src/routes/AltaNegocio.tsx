@@ -48,6 +48,8 @@ export default function AltaNegocio() {
   });
   const [acepta, setAcepta] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  const [pendiente, setPendiente] = useState<string | null>(null);
+  const [reenviando, setReenviando] = useState(false);
 
   useEffect(() => {
     const deUrl = params.get('ref');
@@ -132,8 +134,24 @@ export default function AltaNegocio() {
         password: form.password,
       });
       if (entra) {
-        toast('La cuenta se creó, pero no se pudo iniciar sesión. Entra y activa el pago en Ajustes.', 'aviso');
-        window.location.href = '/barbero/ajustes';
+        // El alta deja el correo sin confirmar y el local inactivo. Se manda
+        // un enlace de acceso que también confirma el correo; al abrirlo, el
+        // trigger activa el local. Si el SMTP de Supabase no está configurado,
+        // el error se dice tal cual (no se inventa que se ha enviado).
+        const { error: enlace } = await supabase.auth.signInWithOtp({
+          email: alta.email,
+          options: {
+            shouldCreateUser: false,
+            emailRedirectTo: `${window.location.origin}/barbero/ajustes`,
+          },
+        });
+        setPendiente(alta.email);
+        if (enlace) {
+          toast('La cuenta se creó, pero no se pudo enviar el correo de confirmación. Revisa el SMTP de Supabase.', 'aviso');
+          return;
+        }
+        toast('Te hemos enviado un correo para confirmar la cuenta. Al abrirlo se activa el local y entras.', 'ok');
+        window.location.href = '/barbero/login?confirmar=1';
         return;
       }
 
@@ -180,6 +198,24 @@ export default function AltaNegocio() {
     }
   };
 
+  const reenviarEnlace = async () => {
+    if (!pendiente || !supabase || reenviando) return;
+    setReenviando(true);
+    const { error } = await supabase.auth.signInWithOtp({
+      email: pendiente,
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: `${window.location.origin}/barbero/ajustes`,
+      },
+    });
+    setReenviando(false);
+    if (error) {
+      toast('No se pudo reenviar. Revisa el SMTP de Supabase o inténtalo más tarde.', 'aviso');
+      return;
+    }
+    toast('Correo reenviado. Revisa tu bandeja (y spam).', 'ok');
+  };
+
   return (
     <div className="grain min-h-dvh bg-ivory">
       <div className="mx-auto w-full max-w-2xl px-5 pb-16 pt-6">
@@ -189,6 +225,22 @@ export default function AltaNegocio() {
             Volver
           </Link>
         </div>
+
+        {pendiente && (
+          <div className="mt-5 rounded-[3px] border border-sage/40 bg-sage/10 px-3.5 py-3">
+            <p className="text-[12.5px] leading-relaxed text-ink-soft">
+              La cuenta se creó, pero falta confirmar <strong>{pendiente}</strong>. Abre el correo
+              que te hemos enviado; al confirmarlo se activa el local. Si no llega, puedes reenviarlo.
+            </p>
+            <button
+              onClick={() => void reenviarEnlace()}
+              disabled={reenviando}
+              className="mt-2 rounded-[3px] border border-line bg-paper px-2.5 py-1.5 text-[11px] font-semibold text-ink disabled:opacity-60"
+            >
+              {reenviando ? 'Reenviando…' : 'Reenviar correo'}
+            </button>
+          </div>
+        )}
 
         <header className="mt-9">
           <Eyebrow>Alta del negocio</Eyebrow>

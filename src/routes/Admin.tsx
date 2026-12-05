@@ -51,6 +51,14 @@ export default function Admin() {
   const db = useDb();
   const navegar = useNavigate();
   const [locales, setLocales] = useState<LocalAdmin[] | null>(null);
+  const [resumen, setResumen] = useState<{
+    locales: number; al_dia: number; pendientes: number; lectura: number; suspendidos: number;
+    mrr_estimado: number; mrr_confirmado: number; clientes: number; citas_mes: number;
+    citas_pendientes: number; llaveros: number; llaveros_activos: number;
+    pedidos_abiertos: number; bajas_pendientes: number;
+  } | null>(null);
+  const [busca, setBusca] = useState('');
+  const [filtroCobro, setFiltroCobro] = useState('todos');
   const [cobro, setCobro] = useState<Map<string, string>>(new Map());
   const [bajasCliente, setBajasCliente] = useState(0);
   const [pedidos, setPedidos] = useState<
@@ -164,6 +172,9 @@ export default function Admin() {
       return;
     }
 
+    const res = await sb.rpc('admin_resumen');
+    if (!res.error) setResumen(res.data as typeof resumen);
+
     type FilaLocal = {
       id: string;
       nombre: string;
@@ -220,6 +231,11 @@ export default function Admin() {
   const totalLlaveros = (locales ?? []).reduce((s, l) => s + l.llaveros, 0);
   const libres = totalLlaveros - totalActivos;
   const facturacion = (locales ?? []).reduce((s) => s + CUOTA_MENSUAL, 0);
+  const localesFiltrados = (locales ?? []).filter((l) => {
+    const q = busca.trim().toLowerCase();
+    const coincide = !q || l.nombre.toLowerCase().includes(q) || l.slug.toLowerCase().includes(q);
+    return coincide && (filtroCobro === 'todos' || l.estadoCobro === filtroCobro);
+  });
 
   const crearLocal = async () => {
     if (!haySupabase || ocupado) return;
@@ -325,12 +341,93 @@ export default function Admin() {
       </header>
 
       <div className="mx-auto w-full max-w-3xl px-5 pb-16 pt-6">
-        <section className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
+        <nav
+          aria-label="Secciones del panel"
+          className="sticky top-0 z-20 -mx-5 mb-5 flex gap-1 overflow-x-auto border-b border-line bg-ivory/95 px-5 py-2 backdrop-blur"
+        >
+          {[
+            ['resumen', 'Resumen'],
+            ['locales', 'Locales'],
+            ['cobros', 'Cobros'],
+            ['llaveros', 'Pedidos'],
+            ['bajas', 'Bajas'],
+            ['errores', 'Errores'],
+            ['auditoria', 'Auditoría'],
+          ].map(([id, texto]) => (
+            <a
+              key={id}
+              href={`#${id}`}
+              className="whitespace-nowrap rounded-[2px] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-soft hover:bg-paper hover:text-ink"
+            >
+              {texto}
+            </a>
+          ))}
+        </nav>
+
+        <section id="resumen" className="grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4">
           <Stat valor={locales?.length ?? 0} etiqueta="Locales" />
           <Stat valor={totalActivos} etiqueta="Llaveros activos" nota={`de ${totalLlaveros}`} />
           <Stat valor={Math.max(0, libres)} etiqueta="Sin asignar" />
-          <Stat valor={fmtEuros(facturacion)} etiqueta="Cuota mensual" nota="Suma de mínimos" />
+          <Stat valor={fmtEuros(resumen?.mrr_estimado ?? facturacion)} etiqueta="Cuota estimada" nota="Locales × 25 €" />
         </section>
+
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            onClick={() => void revisarCobros()}
+            className="rounded-[3px] border border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink hover:bg-paper"
+          >
+            Revisar cobros
+          </button>
+          <button
+            onClick={() => setNuevo((v) => !v)}
+            className="rounded-[3px] border border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink hover:bg-paper"
+          >
+            Crear local
+          </button>
+          <a
+            href="#llaveros"
+            className="rounded-[3px] border border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink hover:bg-paper"
+          >
+            Pedidos por enviar
+          </a>
+          <a
+            href="#auditoria"
+            className="rounded-[3px] border border-line px-2.5 py-1.5 text-[11px] font-semibold text-ink hover:bg-paper"
+          >
+            Auditoría
+          </a>
+        </div>
+
+        {resumen && (
+          <section className="mt-4 rounded-[3px] border border-line bg-paper px-3.5 py-3">
+            <div className="flex items-baseline justify-between">
+              <Eyebrow>Cabina</Eyebrow>
+              <span className="text-[10.5px] text-faint">Datos agregados de la base</span>
+            </div>
+            <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5 text-[12px] sm:grid-cols-3">
+              <div className="flex justify-between gap-2"><dt className="text-muted">Cobro al día</dt><dd className="num">{resumen.al_dia}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Pendientes</dt><dd className="num">{resumen.pendientes}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">En lectura</dt><dd className="num">{resumen.lectura}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Suspendidos</dt><dd className="num">{resumen.suspendidos}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">MRR estimado</dt><dd className="num">{fmtEuros(resumen.mrr_estimado)}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">MRR al día (est.)</dt><dd className="num">{fmtEuros(resumen.mrr_confirmado)}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Clientes</dt><dd className="num">{resumen.clientes}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Citas del mes</dt><dd className="num">{resumen.citas_mes}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Citas pendientes</dt><dd className="num">{resumen.citas_pendientes}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Llaveros activos</dt><dd className="num">{resumen.llaveros_activos}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Pedidos abiertos</dt><dd className="num">{resumen.pedidos_abiertos}</dd></div>
+              <div className="flex justify-between gap-2"><dt className="text-muted">Bajas pendientes</dt><dd className="num">{resumen.bajas_pendientes}</dd></div>
+            </dl>
+          </section>
+        )}
+
+        <p className="mt-3 text-[11.5px] text-muted">
+          Acción rápida:{' '}
+          <a href="#llaveros" className="underline underline-offset-2">{pedidos.length} pedido(s)</a> ·{' '}
+          <a href="#bajas" className="underline underline-offset-2">{bajasCliente} baja(s)</a> ·{' '}
+          <a href="#errores" className="underline underline-offset-2">{errores.length} error(es)</a> ·{' '}
+          <a href="#auditoria" className="underline underline-offset-2">auditoría</a>
+        </p>
 
         <Rule className="my-7" />
 
@@ -405,7 +502,7 @@ export default function Admin() {
           );
         })()}
 
-        <section>
+        <section id="locales">
           <div className="flex items-baseline justify-between">
             <Eyebrow>Locales</Eyebrow>
             <button
@@ -508,7 +605,7 @@ export default function Admin() {
             </div>
           )}
 
-          <div className="mb-3 flex items-center justify-between gap-3">
+          <div id="cobros" className="mb-3 flex flex-wrap items-center justify-between gap-3">
             <p className="text-[10.5px] leading-relaxed text-faint">
               El barrido de cobros corre solo cada día a las 6:00.
             </p>
@@ -521,7 +618,7 @@ export default function Admin() {
           </div>
 
           {pedidos.length > 0 && (
-            <section className="mb-5">
+            <section id="llaveros" className="mb-5">
               <div className="flex items-baseline justify-between">
                 <Eyebrow>Llaveros por enviar</Eyebrow>
                 <span className="num text-[11px] text-clay">{pedidos.length}</span>
@@ -559,6 +656,7 @@ export default function Admin() {
             </section>
           )}
 
+          <span id="bajas" className="block h-0 scroll-mt-16" aria-hidden="true" />
           {peticiones.length > 0 && (
             <section className="mb-5">
               <div className="flex items-baseline justify-between">
@@ -594,7 +692,26 @@ export default function Admin() {
           )}
 
           <div className="mt-3 overflow-hidden rounded-[4px] border border-line">
-            {(locales ?? []).map((l) => {
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <input
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                placeholder="Buscar por nombre o slug"
+                className={cn(inputClases, 'h-9 min-w-0 flex-1')}
+              />
+              <select
+                value={filtroCobro}
+                onChange={(e) => setFiltroCobro(e.target.value)}
+                className={cn(inputClases, 'h-9 w-auto')}
+              >
+                <option value="todos">Cobro: todos</option>
+                <option value="al_dia">Al día</option>
+                <option value="pendiente">Pendiente</option>
+                <option value="lectura">Lectura</option>
+                <option value="suspendido">Suspendido</option>
+              </select>
+            </div>
+            {localesFiltrados.map((l) => {
               return (
                 <Link
                   key={l.id}
@@ -629,7 +746,7 @@ export default function Admin() {
           </div>
         </section>
 
-        <section className="mt-8">
+        <section id="errores" className="mt-8">
           <Eyebrow>Errores recientes</Eyebrow>
           {errores.length === 0 ? (
             <p className="mt-1.5 text-[11.5px] text-faint">Sin errores registrados.</p>
@@ -648,7 +765,7 @@ export default function Admin() {
           )}
         </section>
 
-        <section className="mt-8">
+        <section id="auditoria" className="mt-8">
           <Eyebrow>Últimos cambios de cobro</Eyebrow>
           {auditoria.length === 0 ? (
             <p className="mt-1.5 text-[11.5px] text-faint">Sin cambios registrados.</p>

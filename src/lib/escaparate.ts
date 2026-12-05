@@ -338,6 +338,20 @@ export function sesionEscaparate(): string {
   }
 }
 
+let sesionServidor: string | null = null;
+
+/** Pide el testigo al servidor; si falla, cae a la sesión local. */
+async function sesionDeServidor(): Promise<string> {
+  if (sesionServidor) return sesionServidor;
+  try {
+    const { data } = await supabase!.rpc('escaparate_sesion');
+    sesionServidor = typeof data === 'string' && data ? data : sesionEscaparate();
+  } catch {
+    sesionServidor = sesionEscaparate();
+  }
+  return sesionServidor;
+}
+
 export async function registrarEvento(input: {
   tipo: 'visita' | 'impresion' | 'clic' | 'reserva';
   slug: string;
@@ -354,7 +368,7 @@ export async function registrarEvento(input: {
       p_origen: input.origen ?? 'directo',
       p_anunciante_slug: input.anunciante ?? null,
       p_cita: input.cita ?? null,
-      p_sesion: input.sesion ?? sesionEscaparate(),
+      p_sesion: input.sesion ?? (await sesionDeServidor()),
     });
   } catch {
     /* la medición nunca debe romper la página */
