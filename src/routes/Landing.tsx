@@ -406,6 +406,12 @@ export default function Landing() {
             </Link>
           </p>
 
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">
+            <a href="/negocios/" className="underline decoration-line underline-offset-2">
+              JULEX para negocios de cita
+            </a>
+          </p>
+
           <p
             aria-hidden
             className="mt-16 select-none text-center text-[16vw] font-extrabold uppercase leading-none tracking-[0.1em] text-ink/[0.07] sm:text-[120px]"
