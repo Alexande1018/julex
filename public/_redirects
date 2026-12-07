@@ -1,1 +1,5 @@
-/*    /index.html   200
+# /negocios se retira: la portada principal ya cubre la oferta.
+# 302 (no 301) para poder revertirlo sin cachés permanentes.
+/negocios    /    302
+/negocios/*  /    302
+/*           /index.html   200

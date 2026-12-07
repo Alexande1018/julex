@@ -16,7 +16,7 @@ const ENTRADAS = [
 
 const CIFRAS = [
   { dato: String(LLAVEROS_INCLUIDOS), texto: 'llaveros incluidos, grabados y listos' },
-  { dato: `${CUOTA_MENSUAL} €`, texto: 'al mes, sin alta ni permanencia' },
+  { dato: `${CUOTA_MENSUAL} €`, texto: 'al mes + IVA, sin alta ni permanencia' },
   { dato: '60 días', texto: 'sin venir y lo ves en el panel' },
   { dato: '0', texto: 'apps que instalar tus clientes' },
 ];
@@ -404,12 +404,6 @@ export default function Landing() {
             <Link to="/aviso-legal" className="underline decoration-line underline-offset-2">
               Aviso legal
             </Link>
-          </p>
-
-          <p className="mt-2 text-[11px] leading-relaxed text-muted">
-            <a href="/negocios/" className="underline decoration-line underline-offset-2">
-              JULEX para negocios de cita
-            </a>
           </p>
 
           <p
