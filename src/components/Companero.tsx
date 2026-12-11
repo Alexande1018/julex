@@ -4,7 +4,7 @@ import { ArrowUp, Check, Loader2, X } from 'lucide-react';
 import { useDb } from '../lib/store';
 import { barberiaActiva } from '../lib/derive';
 import { primerNombre } from '../lib/format';
-import { hablarCompanero, confirmarCompanero, type AccionUI } from '../lib/companeroCliente';
+import { hablarCompanero, confirmarCompanero, cargarHistorial, type AccionUI } from '../lib/companeroCliente';
 import { cn } from './ui';
 import { MascotaCompanero } from './MascotaCompanero';
 
@@ -80,6 +80,7 @@ export function Compañero() {
     memoria.contextoId === contextoId ? memoria.conversacionId : null,
   );
   const fin = useRef<HTMLDivElement>(null);
+  const historialPedido = useRef('');
 
   useEffect(() => {
     if (!cambioContexto) return;
@@ -106,6 +107,27 @@ export function Compañero() {
       burbujas,
     };
   }, [barberia.id, yo?.id, conversacion, burbujas, cambioContexto]);
+
+  useEffect(() => {
+    if (!abierto) return;
+    if (!yo) return;
+    if (historialPedido.current === contextoId) return;
+    if (conversacion || burbujas.length) return;
+    historialPedido.current = contextoId;
+    let vivo = true;
+    cargarHistorial()
+      .then((h) => {
+        if (!vivo || contextoActual.current !== contextoId || !h.conversacionId) return;
+        setConversacion((prev) => prev ?? h.conversacionId);
+        setBurbujas((prev) =>
+          prev.length ? prev : h.burbujas.map((b, i) => ({ id: `h-${i}`, ...b })),
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      vivo = false;
+    };
+  }, [abierto, contextoId, conversacion, burbujas.length, yo]);
 
   useEffect(() => {
     if (abierto) fin.current?.scrollIntoView({ block: 'nearest' });
