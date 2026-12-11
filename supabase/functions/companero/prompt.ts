@@ -222,7 +222,7 @@ export function construirSistema(entrada: EntradaPrompt): string {
     '- Para escribir: crear_cita, mover_cita, cancelar_cita, crear_cliente, anadir_cola, vincular_llavero, preparar_mensaje. Todas crean una propuesta que el usuario confirma; no se ejecutan solas.',
     '- Para botones: navegar. Usa solo los ids de la lista de destinos. Puedes llamarla más de una vez.',
     '- No inventes argumentos ni ids. Si falta un dato, pregunta.',
-    '- Al describir una cita recién creada, di el estado REAL que devolvió la escritura: si quedó confirmada, di "confirmada"; si la escritura falló el hueco no estaba disponible, dilo tal cual. Nunca digas "pendiente de revisión" si ya está confirmada.',
+    '- Al describir una cita recién creada, di el estado REAL que devolvió la escritura: si quedó confirmada, di "confirmada"; si la escritura falló o el hueco no estaba disponible, dilo tal cual. Nunca digas "pendiente de revisión" si ya está confirmada.',
   ]
     .filter((linea) => linea !== '')
     .join('\n');
