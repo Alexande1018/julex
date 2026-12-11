@@ -18,6 +18,50 @@ export interface EntradaCompanero {
   pantalla?: string;
 }
 
+export interface BurbujaHistorial {
+  papel: 'usuario' | 'companero';
+  texto: string;
+}
+
+/**
+ * Recupera la última conversación abierta del usuario en este local.
+ *
+ * La conversación y sus mensajes ya viven en Supabase con RLS por barbero y
+ * local; esto solo los vuelve a poner en pantalla al recargar o al abrir el
+ * panel en otro momento. Sin Supabase (modo local) no hay historial remoto.
+ */
+export async function cargarHistorial(): Promise<{
+  conversacionId: string | null;
+  burbujas: BurbujaHistorial[];
+}> {
+  if (!haySupabase || !supabase) return { conversacionId: null, burbujas: [] };
+
+  const { data: conv, error } = await supabase
+    .from('companero_conversacion')
+    .select('id')
+    .eq('estado', 'abierta')
+    .order('abierta_en', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !conv?.id) return { conversacionId: null, burbujas: [] };
+
+  const { data: mensajes, error: errorMensajes } = await supabase
+    .from('companero_mensaje')
+    .select('papel, texto')
+    .eq('conversacion_id', conv.id)
+    .order('creado_en', { ascending: true })
+    .limit(60);
+  if (errorMensajes) return { conversacionId: conv.id, burbujas: [] };
+
+  return {
+    conversacionId: conv.id,
+    burbujas: ((mensajes ?? []) as { papel: string; texto: string }[]).map((m) => ({
+      papel: m.papel === 'companero' ? 'companero' : 'usuario',
+      texto: String(m.texto),
+    })),
+  };
+}
+
 function local(entrada: EntradaCompanero): RespuestaCompanero {
   const db = store.read();
   const barberia = barberiaActiva(db);
